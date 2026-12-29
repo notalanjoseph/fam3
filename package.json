@@ -1,0 +1,23 @@
+{
+  "name": "fam3",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --test-reporter=spec \"tests/**/*.test.ts\"",
+    "check": "pnpm typecheck && pnpm test",
+    "build": "node scripts/build.ts",
+    "start": "pnpm build && node scripts/serve.ts"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "typescript": "7.1.2"
+  },
+  "dependencies": {
+    "preact": "11.3.0"
+  }
+}

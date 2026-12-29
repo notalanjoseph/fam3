@@ -1,0 +1,2 @@
+- If small commit, use compact 1 line commit message. If large commit, use bulleted commit message.
+- Don't mention AI in commit message.

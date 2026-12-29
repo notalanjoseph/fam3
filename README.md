@@ -1,0 +1,51 @@
+# fam3
+
+A family tree manager for one person, run entirely in the browser.
+
+## Development
+
+Requires Node 22.18 or later and pnpm.
+
+```sh
+pnpm install
+pnpm check   # type checking and tests
+pnpm start   # build, then open http://localhost:4173
+```
+
+## Design
+
+- **Hosting:** a static site on GitHub Pages, with no server. This repo holds only code.
+- **Data:** `family.json` and `photos/` live in a separate private repo, edited through GitHub's API.
+- **Access:** a fine-grained token limited to the data repo, with "Contents: read and write". It is pasted once per device and must never appear in this repo.
+- **Shared storage:** every site under the same `github.io` account can read this app's browser storage, including the token. Only publish trusted sites there.
+- **Saving:** edits are a local draft until saved as one commit. A save never overwrites changes made on another device.
+- **Photos:** shrunk to 640 pixels, stripped of hidden details such as location, and saved in the same commit as the tree. Replaced photos stay in the data repo.
+- **Private fields:** hidden behind a "show private" switch. This is visual only, since the values are readable in the data repo.
+- **Dependencies:** Preact is the only planned runtime package. TypeScript and the Node types are used for development only.
+- **Sample data:** always fictional.
+
+### Data model
+
+- Only a display name is required. Dates may be partial, approximate or a range.
+- Parent links have a type: biological, adoptive, step, guardian or unknown. Partnerships are separate records.
+- A living person's full birth date and adoption links start as private.
+- Impossible facts are errors and block an edit. Unusual facts are warnings.
+- `formatVersion` must increase whenever the stored shape changes. Older apps refuse to open newer data.
+
+### Relationship finder
+
+`findRelationships(tree, from, to)` says what `to` is to `from`, closest first, with the connecting path.
+
+- "Half" is used only when both people have two known birth parents and share one.
+- A parent's current or widowed partner counts as a step-parent. A former partner does not, unless recorded as one.
+- In-law terms need a marriage. Otherwise the path is described, as in "partner's mother".
+
+## Progress
+
+- [x] 1. Data model, validation and relationship finder
+- [x] 2. GitHub loading and saving, with the conflict check
+- [x] 3. Editing and focused view
+- [x] 4. Photos and private fields
+- [ ] 5. Full tree view, offline viewing and deployment
+
+Later: GEDCOM, multiple editors, galleries, reminders, sources and translation.
