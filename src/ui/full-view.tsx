@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { CARD_HEIGHT, CARD_WIDTH } from '../layout/focus-layout.ts';
+import { CARD_HEIGHT, CARD_WIDTH } from '../layout/family-lines.ts';
 import { layoutFull } from '../layout/full-layout.ts';
 import { formatLifespan } from '../model/display.ts';
 import { indexTree } from '../model/tree-index.ts';

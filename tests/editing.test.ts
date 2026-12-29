@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { CARD_HEIGHT, CARD_WIDTH, layoutFocus } from '../src/layout/focus-layout.ts';
+import { CARD_HEIGHT, CARD_WIDTH } from '../src/layout/family-lines.ts';
+import { layoutFocus } from '../src/layout/focus-layout.ts';
 import { formatDate, formatLifespan, searchPeople } from '../src/model/display.ts';
 import { addPerson, addRelative, childrenWithOneParent, createPerson, removePerson, tidyEvent, updateParentLink, updatePerson } from '../src/model/edits.ts';
 import { privacyChange, redactTree } from '../src/model/privacy.ts';
@@ -224,6 +225,31 @@ describe('focused view layout', () => {
     assert.equal(styles.filter((style) => style === 'step').length, 1);
     assert.equal(styles.filter((style) => style === 'former').length, 1);
     assert.equal(styles.filter((style) => style === 'partner').length, 2);
+  });
+
+  it('hangs shared children from the line between their parents', () => {
+    const { tree } = new TreeBuilder()
+      .people('Dad Mum Me Sis').parents('Me', 'Dad Mum').parents('Sis', 'Dad Mum').couple('Dad', 'Mum');
+    for (const focus of ['Me', 'Dad']) {
+      const { cards, lines } = layoutFocus(indexTree(tree), focus, 1, 1);
+      const cardOf = (id: string) => cards.find((card) => card.personId === id)!;
+      const [dad, mum] = [cardOf('Dad'), cardOf('Mum')];
+      const toChildren = lines.filter((line) => line.style === 'biological');
+      assert.equal(toChildren.length, 2, 'one line for each child');
+      for (const { points } of toChildren) {
+        assert.deepEqual(points[0], [(dad.x + mum.x + CARD_WIDTH) / 2, dad.y + CARD_HEIGHT / 2]);
+      }
+      assert.equal(new Set(toChildren.map(({ points }) => points[1]![1])).size, 1, 'one shared height');
+    }
+  });
+
+  it('keeps the lines of two marriages apart', () => {
+    const { cards, lines } = layoutFocus(index, 'Me', 0, 1);
+    const cardOf = (id: string) => cards.find((card) => card.personId === id)!;
+    const startOf = (child: string) => lines.find((line) => line.key.endsWith(`:${child}:biological`))!.points;
+    assert.equal(startOf('C2')[0]![0], startOf('C3')[0]![0]);
+    assert.notEqual(startOf('C1')[1]![1], startOf('C2')[1]![1]);
+    assert.ok(cardOf('Wife').x > startOf('C2')[0]![0]);
   });
 
   it('marks people who appear twice and copes with loops', () => {

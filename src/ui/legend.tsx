@@ -1,4 +1,4 @@
-import type { LineStyle } from '../layout/focus-layout.ts';
+import type { LineStyle } from '../layout/family-lines.ts';
 
 const LEGEND: [LineStyle, string][] = [
   ['biological', 'Biological'],

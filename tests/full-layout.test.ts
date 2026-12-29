@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { CARD_HEIGHT, CARD_WIDTH } from '../src/layout/focus-layout.ts';
+import { CARD_HEIGHT, CARD_WIDTH } from '../src/layout/family-lines.ts';
 import { layoutFull } from '../src/layout/full-layout.ts';
 import type { FullCard, FullLayout } from '../src/layout/full-layout.ts';
 import { indexTree } from '../src/model/tree-index.ts';

@@ -1,15 +1,14 @@
 import { compareByBirth } from '../model/display.ts';
 import { isFormer, isLineage, otherPartner } from '../model/tree-index.ts';
 import type { TreeIndex } from '../model/tree-index.ts';
-import type { ParentLink, ParentType } from '../model/types.ts';
-import { CARD_HEIGHT, CARD_WIDTH } from './focus-layout.ts';
-import type { Line } from './focus-layout.ts';
+import type { ParentLink } from '../model/types.ts';
+import { CARD_HEIGHT, CARD_WIDTH, drawFamilies, gapBelow, groupFamilies } from './family-lines.ts';
+import type { Line, Spot } from './family-lines.ts';
 
 const GAP = 24;
 const SLOT = CARD_WIDTH + GAP;
 const PADDING = 32;
 const FAMILY_GAP = SLOT;
-const LANE_HEIGHT = 10;
 const ORDER_SWEEPS = 16;
 const SETTLE_SWEEPS = 12;
 const ALIGN_PASSES = 50;
@@ -40,12 +39,6 @@ interface Block {
 
 function average(values: number[]): number | undefined {
   return values.length === 0 ? undefined : values.reduce((total, value) => total + value, 0) / values.length;
-}
-
-function append<K, V>(map: Map<K, V[]>, key: K, value: V): void {
-  const list = map.get(key);
-  if (list) list.push(value);
-  else map.set(key, [value]);
 }
 
 /** Family connections among the people being shown. */
@@ -318,68 +311,6 @@ function placeFamily(index: TreeIndex, kin: Kin, generations: Map<string, number
   return new Map([...generations.keys()].map((id) => [id, centre(id)]));
 }
 
-/** Children that hang from the same parents by the same kind of link, drawn as one set of lines. */
-interface Brood {
-  sourceIds: string[];
-  type: ParentType;
-  childIds: string[];
-  /** Where the line leaves the parents. */
-  x: number;
-  row: number;
-  lane: number;
-}
-
-function findBroods(index: TreeIndex, centres: Map<string, number>, rows: Map<string, number>): Brood[] {
-  const broods = new Map<string, Brood>();
-  const add = (sourceIds: string[], type: ParentType, childId: string) => {
-    const key = JSON.stringify([sourceIds, type]);
-    const brood = broods.get(key);
-    if (brood) {
-      brood.childIds.push(childId);
-      return;
-    }
-    const x = average(sourceIds.map((id) => centres.get(id)!))!;
-    broods.set(key, { sourceIds, type, childIds: [childId], x, row: rows.get(sourceIds[0]!)!, lane: 0 });
-  };
-
-  for (const childId of centres.keys()) {
-    const byType = new Map<ParentType, string[]>();
-    for (const { parentId, type } of index.parentLinksOf(childId)) {
-      if (parentId !== childId && centres.has(parentId)) append(byType, type, parentId);
-    }
-    for (const [type, parentIds] of byType) {
-      const [first, second] = parentIds.sort((a, b) => centres.get(a)! - centres.get(b)!);
-      const sideBySide =
-        parentIds.length === 2 &&
-        rows.get(first!) === rows.get(second!) &&
-        centres.get(second!)! - centres.get(first!)! < SLOT * 1.5;
-      if (sideBySide) add(parentIds, type, childId);
-      else for (const parentId of parentIds) add([parentId], type, childId);
-    }
-  }
-  return [...broods.values()];
-}
-
-/** Gives overlapping horizontal lines their own height. Returns the lanes used below each row. */
-function assignLanes(broods: Brood[], centres: Map<string, number>): Map<number, number> {
-  const extent = (brood: Brood) => {
-    const xs = [brood.x, ...brood.childIds.map((id) => centres.get(id)!)];
-    return [Math.min(...xs), Math.max(...xs)] as const;
-  };
-  const counts = new Map<number, number>();
-  const laneEnds = new Map<number, number[]>();
-  for (const brood of broods.sort((a, b) => extent(a)[0] - extent(b)[0])) {
-    const [left, right] = extent(brood);
-    const ends = laneEnds.get(brood.row) ?? [];
-    laneEnds.set(brood.row, ends);
-    const free = ends.findIndex((end) => end + GAP / 2 < left);
-    brood.lane = free === -1 ? ends.length : free;
-    ends[brood.lane] = right;
-    counts.set(brood.row, ends.length);
-  }
-  return counts;
-}
-
 /** Lays out everyone once, one generation per row. Separate families are placed side by side. */
 export function layoutFull(
   index: TreeIndex,
@@ -391,64 +322,60 @@ export function layoutFull(
   const kin = new Kin(index, shown);
   const order = startId !== undefined && shown.has(startId) ? [startId, ...shown] : [...shown];
 
-  const centres = new Map<string, number>();
-  const rows = new Map<string, number>();
+  const spots = new Map<string, Spot>();
   let right = PADDING;
   for (const generations of assignGenerations(kin, order)) {
     const family = placeFamily(index, kin, generations);
     const shift = right + CARD_WIDTH / 2 - Math.min(...family.values());
     for (const [id, x] of family) {
-      centres.set(id, x + shift);
-      rows.set(id, generations.get(id)!);
+      spots.set(id, { key: id, x: x + shift, row: generations.get(id)! });
     }
     right = Math.max(...family.values()) + shift + CARD_WIDTH / 2 + FAMILY_GAP;
   }
 
-  const broods = findBroods(index, centres, rows);
-  const lanes = assignLanes(broods, centres);
-  const tops = [PADDING];
-  const lastRow = Math.max(...rows.values());
-  for (let row = 0; row < lastRow; row += 1) {
-    tops.push(tops[row]! + CARD_HEIGHT + 60 + (lanes.get(row) ?? 1) * LANE_HEIGHT);
+  const couples = new Map<string, [Spot, Spot]>();
+  for (const spot of spots.values()) {
+    for (const partnership of index.partnershipsOf(spot.key)) {
+      const mate = spots.get(otherPartner(partnership, spot.key));
+      if (mate) couples.set([spot.key, mate.key].sort().join('+'), [spot, mate]);
+    }
   }
-  const topOf = (id: string) => tops[rows.get(id)!]!;
+  const links = [...spots.values()].flatMap((child) =>
+    index.parentLinksOf(child.key).flatMap(({ parentId, type }) => {
+      const parent = spots.get(parentId);
+      return parent && parent !== child ? [{ parent, child, type }] : [];
+    }),
+  );
+  const groups = groupFamilies(
+    links,
+    [...spots.values()],
+    [...couples.values()].map(([first, second]) => [first.key, second.key]),
+  );
 
-  const lines: Line[] = [];
-  const drawn = new Set<string>();
-  for (const id of shown) {
-    for (const partnership of index.partnershipsOf(id)) {
-      const mateId = otherPartner(partnership, id);
-      const key = [id, mateId].sort().join('+');
-      if (!shown.has(mateId) || drawn.has(key)) continue;
-      drawn.add(key);
-      const shared = index.partnershipsOf(id).filter((other) => otherPartner(other, id) === mateId);
-      lines.push({
-        key,
-        style: shared.every(isFormer) ? 'former' : 'partner',
-        points: [id, mateId].map((end) => [centres.get(end)!, topOf(end) + CARD_HEIGHT / 2]),
-      });
-    }
-  }
-  for (const { sourceIds, type, childIds, x, row, lane } of broods) {
-    const bottom = tops[row]! + CARD_HEIGHT;
-    const start = sourceIds.length === 2 ? bottom - CARD_HEIGHT / 2 : bottom;
-    const middle = bottom + 32 + lane * LANE_HEIGHT;
-    for (const childId of childIds) {
-      const childX = centres.get(childId)!;
-      lines.push({
-        key: `${sourceIds.join('&')}>${childId}:${type}`,
-        style: type,
-        points: [[x, start], [x, middle], [childX, middle], [childX, topOf(childId)]],
-      });
-    }
-  }
+  const tops = [PADDING];
+  const lastRow = Math.max(...[...spots.values()].map((spot) => spot.row));
+  for (let row = 0; row < lastRow; row += 1) tops.push(tops[row]! + CARD_HEIGHT + gapBelow(row, groups));
+  const topOf = (row: number) => tops[row]!;
+  const lines = [
+    ...[...couples].map(([key, [first, second]]): Line => ({
+      key,
+      style: index
+        .partnershipsOf(first.key)
+        .filter((partnership) => otherPartner(partnership, first.key) === second.key)
+        .every(isFormer)
+        ? 'former'
+        : 'partner',
+      points: [first, second].map((spot) => [spot.x, topOf(spot.row) + CARD_HEIGHT / 2]),
+    })),
+    ...drawFamilies(groups, topOf),
+  ];
 
   const all = new Kin(index, new Set(index.people.keys()));
   return {
     cards: [...shown].map((personId) => ({
       personId,
-      x: centres.get(personId)! - CARD_WIDTH / 2,
-      y: topOf(personId),
+      x: spots.get(personId)!.x - CARD_WIDTH / 2,
+      y: topOf(spots.get(personId)!.row),
       hasChildren: all.children(personId).length > 0,
       isCollapsed: collapsed.has(personId),
       hiddenCount: hiddenCounts.get(personId) ?? 0,
