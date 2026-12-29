@@ -7,6 +7,7 @@ import type { GitHubFailure } from '../src/storage/github.ts';
 import { draftKey, Session } from '../src/storage/session.ts';
 import type { PhotoCache } from '../src/storage/photo-cache.ts';
 import type { KeyValueStorage } from '../src/storage/session.ts';
+import { MAIN_TREE, treeNameProblem, treePath } from '../src/storage/tree-files.ts';
 import { TreeBuilder } from './builder.ts';
 import { FakeGitHub } from './fake-github.ts';
 
@@ -314,5 +315,190 @@ describe('session', () => {
     session.disconnect();
     assert.equal(storage.items.size, 0);
     assert.equal(session.state.phase, 'setup');
+  });
+
+  describe('with several trees', () => {
+    const NEIGHBOURS = 'trees/Neighbours.json';
+    const two = () => setUp(new FakeGitHub({ 'family.json': familyText('Ada'), [NEIGHBOURS]: familyText('Nell') }));
+
+    it('creates a tree beside the first one, and reopens it next time', async () => {
+      const { github, session, storage } = setUp();
+      await session.connect(SETTINGS);
+      const before = github.files['family.json'];
+      assert.equal(session.createTree('Neighbours & Co'), undefined);
+      assert.deepEqual(names(session), []);
+      add(session, 'Nell');
+      await session.save();
+      assert.equal(github.files['family.json'], before);
+      assert.equal(parseTree(github.files['trees/Neighbours & Co.json']!).people.length, 1);
+
+      const next = setUp(github, storage).session;
+      await next.start();
+      assert.equal(next.state.path, 'trees/Neighbours & Co.json');
+      assert.deepEqual(names(next), ['Nell']);
+      assert.deepEqual(next.state.trees, [MAIN_TREE, 'trees/Neighbours & Co.json']);
+    });
+
+    it('keeps drafts and undo separate when switching', async () => {
+      const { github, session } = two();
+      await session.connect(SETTINGS);
+      add(session, 'Ben');
+      await session.openTree(NEIGHBOURS);
+      assert.deepEqual(names(session), ['Nell']);
+      assert.equal(session.state.unsaved, false);
+      assert.equal(session.state.canUndo, false);
+      assert.equal(session.hasDraft(MAIN_TREE), true);
+      add(session, 'Olga');
+      await session.save();
+      assert.equal(parseTree(github.files['family.json']!).people.length, 1);
+
+      await session.openTree(MAIN_TREE);
+      assert.equal(session.state.conflict, false);
+      assert.deepEqual(names(session), ['Ada', 'Ben']);
+      session.undo();
+      assert.deepEqual(names(session), ['Ada']);
+      session.redo();
+      await session.save();
+      assert.equal(parseTree(github.files['family.json']!).people.length, 2);
+      assert.equal(parseTree(github.files[NEIGHBOURS]!).people.length, 2);
+    });
+
+    it('only reports a conflict for the tree that changed', async () => {
+      const { github, session } = two();
+      await session.connect(SETTINGS);
+      add(session, 'Ben');
+      github.commit({ [NEIGHBOURS]: familyText('Nell Olga') });
+      await session.save();
+      assert.equal(session.state.conflict, false);
+      assert.equal(session.createTree('Shared'), undefined);
+      add(session, 'Mine');
+      github.commit({ 'trees/Shared.json': familyText('Theirs') });
+      await session.save();
+      assert.equal(session.state.conflict, true);
+      assert.deepEqual(parseTree(github.files['trees/Shared.json']!).people.map(({ id }) => id), ['Theirs']);
+    });
+
+    it('keeps an unsaved new tree, but forgets one left empty', async () => {
+      const { github, session, storage } = setUp();
+      await session.connect(SETTINGS);
+      session.createTree('Kept');
+      add(session, 'Nell');
+      session.createTree('Empty');
+      await session.openTree(MAIN_TREE);
+      assert.deepEqual(session.state.trees, [MAIN_TREE, 'trees/Kept.json']);
+      const next = setUp(github, storage).session;
+      await next.start();
+      await next.openTree('trees/Kept.json');
+      assert.deepEqual(names(next), ['Nell']);
+      await next.save();
+      assert.ok(github.files['trees/Kept.json']);
+    });
+
+    it('renames saved trees in one commit, and unsaved ones on the device', async () => {
+      const { github, session } = two();
+      await session.connect(SETTINGS);
+      const text = github.files['family.json'];
+      const commits = github.commitCount;
+      assert.match((await session.renameTree('neighbours')) ?? '', /already/);
+      assert.equal(await session.renameTree('Rowan family'), undefined);
+      assert.equal(github.commitCount, commits + 1);
+      assert.equal(github.files['trees/Rowan family.json'], text);
+      assert.equal('family.json' in github.files, false);
+      assert.equal(session.state.path, 'trees/Rowan family.json');
+      add(session, 'Ben');
+      assert.match((await session.renameTree('Other')) ?? '', /Save/);
+      await session.save();
+      assert.equal(session.state.unsaved, false);
+
+      session.createTree('Draft');
+      add(session, 'Nell');
+      assert.equal(await session.renameTree('Better'), undefined);
+      assert.deepEqual(names(session), ['Nell']);
+      assert.equal(session.hasDraft('trees/Draft.json'), false);
+      assert.equal(session.hasDraft('trees/Better.json'), true);
+    });
+
+    it('refuses to rename a tree changed elsewhere, or over a tree made elsewhere', async () => {
+      const { github, session } = two();
+      await session.connect(SETTINGS);
+      github.commit({ 'trees/Taken.json': familyText('X') });
+      assert.match((await session.renameTree('Taken')) ?? '', /already/);
+      github.commit({ 'family.json': familyText('Ada Theirs') });
+      assert.match((await session.renameTree('Moved')) ?? '', /another device/);
+      assert.equal(session.state.saving, false);
+      assert.ok(github.files['family.json']);
+    });
+
+    it('opens another tree when the last one was renamed elsewhere', async () => {
+      const { github, session, storage } = two();
+      await session.connect(SETTINGS);
+      const other = setUp(github).session;
+      await other.connect(SETTINGS);
+      await other.renameTree('Renamed');
+      const next = setUp(github, storage).session;
+      await next.start();
+      assert.equal(next.state.path, NEIGHBOURS);
+      assert.deepEqual(next.state.trees, [NEIGHBOURS, 'trees/Renamed.json']);
+    });
+
+    it('can leave a tree that cannot be read', async () => {
+      const { github, session } = two();
+      github.commit({ [NEIGHBOURS]: 'broken' });
+      await session.connect(SETTINGS);
+      await session.openTree(NEIGHBOURS);
+      assert.equal(session.state.phase, 'failed');
+      await session.openTree(MAIN_TREE);
+      assert.deepEqual(names(session), ['Ada']);
+    });
+
+    it('opens trees seen before without a connection', async () => {
+      const { github, session } = two();
+      await session.connect(SETTINGS);
+      github.offline = true;
+      await session.openTree(NEIGHBOURS);
+      assert.equal(session.state.phase, 'failed');
+      assert.match(session.state.problem ?? '', /no copy of "Neighbours"/);
+      await session.openTree(MAIN_TREE);
+      assert.deepEqual(names(session), ['Ada']);
+    });
+
+    it('does not leave a draft that only exists in memory', async () => {
+      const { session, storage } = two();
+      await session.connect(SETTINGS);
+      storage.full = true;
+      add(session, 'Ben');
+      await session.openTree(NEIGHBOURS);
+      assert.equal(session.state.path, MAIN_TREE);
+      assert.deepEqual(names(session), ['Ada', 'Ben']);
+      assert.match(session.createTree('New') ?? '', /Save/);
+    });
+
+    it('ignores a slow answer for a tree already left', async () => {
+      const { github, session } = two();
+      await session.connect(SETTINGS);
+      const first = session.openTree(NEIGHBOURS);
+      const second = session.openTree(MAIN_TREE);
+      await Promise.all([first, second]);
+      assert.equal(session.state.path, MAIN_TREE);
+      assert.deepEqual(names(session), ['Ada']);
+      assert.ok(github.files[NEIGHBOURS]);
+    });
+
+    it('removes every draft and copy when disconnected', async () => {
+      const { session, storage } = two();
+      await session.connect(SETTINGS);
+      add(session, 'Ben');
+      await session.openTree(NEIGHBOURS);
+      add(session, 'Olga');
+      session.disconnect();
+      assert.equal(storage.items.size, 0);
+    });
+
+    it('checks names', () => {
+      const refused = ['', ' ', 'a/b', '..', '.hidden', 'end.', 'what?', 'x'.repeat(61), 'family', 'NEIGHBOURS'];
+      for (const name of refused) assert.ok(treeNameProblem(name, [MAIN_TREE, NEIGHBOURS]), name);
+      for (const name of ['Rowan', 'അമ്മവീട്', "Mum's side"]) assert.equal(treeNameProblem(name, [MAIN_TREE]), undefined);
+      assert.equal(treePath(' Rowan '), 'trees/Rowan.json');
+    });
   });
 });

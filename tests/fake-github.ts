@@ -63,7 +63,7 @@ export class FakeGitHub {
   #answer(url: URL, method: string, init: RequestInit): { status: number; body: unknown } {
     const fail = (status: number) => ({ status, body: { message: 'failed' } });
     if (new Headers(init.headers).get('Authorization') !== `Bearer ${this.token}`) return fail(401);
-    const path = url.pathname.replace('/repos/someone/fam3-data', '');
+    const path = decodeURIComponent(url.pathname).replace('/repos/someone/fam3-data', '');
     if (path === url.pathname) return fail(404);
     if (method !== 'GET' && !this.canWrite) return fail(403);
     const sent = init.body === undefined ? {} : JSON.parse(String(init.body));
@@ -71,12 +71,20 @@ export class FakeGitHub {
     if (path === '') return { status: 200, body: { default_branch: 'main', private: this.isPrivate } };
     if (this.#head === undefined) return fail(409);
     if (path === '/git/ref/heads/main') return { status: 200, body: { object: { sha: this.#head } } };
-    if (path === '/contents/family.json') {
-      const text = this.#commits.get(url.searchParams.get('ref')!)?.files['family.json'];
+    const filesAt = this.#commits.get(url.searchParams.get('ref') ?? '')?.files ?? {};
+    if (path === '/contents' || path === '/contents/trees') {
+      const folder = path === '/contents' ? '' : 'trees/';
+      const names = Object.keys(filesAt).filter((name) => name.startsWith(folder)).map((name) => name.slice(folder.length));
+      const entries = new Map(names.map((name) => [name.split('/')[0], name.includes('/') ? 'dir' : 'file']));
+      if (folder !== '' && names.length === 0) return fail(404);
+      return { status: 200, body: [...entries].map(([name, type]) => ({ name, type })) };
+    }
+    if (path.startsWith('/contents/') && path.endsWith('.json')) {
+      const text = filesAt[path.replace('/contents/', '')];
       return text === undefined ? fail(404) : { status: 200, body: text };
     }
     if (path.startsWith('/contents/photos/')) {
-      const file = this.#commits.get(url.searchParams.get('ref')!)?.files[path.replace('/contents/', '')];
+      const file = filesAt[path.replace('/contents/', '')];
       if (file === undefined) return fail(404);
       return { status: 200, body: Uint8Array.from(atob(file), (character) => character.charCodeAt(0)) };
     }
@@ -91,7 +99,10 @@ export class FakeGitHub {
     }
     if (method === 'POST' && path === '/git/trees') {
       const files = { ...this.#commits.get(sent.base_tree.replace('tree-of-', ''))!.files };
-      for (const { path: name, content, sha } of sent.tree) files[name] = content ?? this.#blobs.get(sha)!;
+      for (const { path: name, content, sha } of sent.tree) {
+        if (sha === null) delete files[name];
+        else files[name] = content ?? this.#blobs.get(sha)!;
+      }
       const id = this.#id('tree');
       this.#trees.set(id, files);
       return { status: 201, body: { sha: id } };

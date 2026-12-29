@@ -4,7 +4,8 @@ import { redactTree } from '../model/privacy.ts';
 import { serialiseTree } from '../model/serialise.ts';
 import type { FamilyTree, Gender } from '../model/types.ts';
 import { draftKey } from '../storage/session.ts';
-import type { Session } from '../storage/session.ts';
+import type { Session, SessionState } from '../storage/session.ts';
+import { MAIN_TREE, treeName } from '../storage/tree-files.ts';
 import { SelectField } from './fields.tsx';
 import { FocusView } from './focus-view.tsx';
 import { FullView } from './full-view.tsx';
@@ -13,6 +14,7 @@ import { GENDER_OPTIONS } from './options.ts';
 import { PersonPanel } from './person-panel.tsx';
 import { PersonPicker } from './person-picker.tsx';
 import { Setup } from './setup.tsx';
+import { TreeMenu } from './tree-menu.tsx';
 
 const HASH_PREFIX = '#person=';
 const FULL_TREE_HASH = '#tree';
@@ -26,11 +28,11 @@ function focusOn(personId: string): void {
   location.hash = HASH_PREFIX + encodeURIComponent(personId);
 }
 
-function download(tree: FamilyTree): void {
+function download({ tree, path }: SessionState): void {
   const url = URL.createObjectURL(new Blob([serialiseTree(tree)], { type: 'application/json' }));
   const link = document.createElement('a');
   link.href = url;
-  link.download = 'family-draft.json';
+  link.download = `${treeName(path)} draft.json`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
@@ -38,19 +40,21 @@ function download(tree: FamilyTree): void {
 function FirstPerson({ session }: { session: Session }) {
   const [name, setName] = useState('');
   const [gender, setGender] = useState<Gender | ''>('');
+  // Other trees are often about another family, so they need not start with the user.
+  const isOwn = session.state.path === MAIN_TREE;
   return (
     <main class="centred">
       <form
         class="box"
         onSubmit={(event) => {
           event.preventDefault();
-          session.apply(addPerson(session.state.tree, createPerson(name, { lifeStatus: 'living', ...(gender && { gender }) })));
+          session.apply(addPerson(session.state.tree, createPerson(name, { ...(isOwn && { lifeStatus: 'living' }), ...(gender && { gender }) })));
         }}
       >
-        <h1>Start with yourself</h1>
+        <h1>{isOwn ? 'Start with yourself' : 'Add the first person'}</h1>
         <p>You can add parents, partners, children and siblings from there.</p>
         <div class="field">
-          <label for="first-name">Your name</label>
+          <label for="first-name">{isOwn ? 'Your name' : 'Name'}</label>
           <input id="first-name" type="text" required autocomplete="off" value={name} onInput={(event) => setName(event.currentTarget.value)} />
         </div>
         <SelectField label="Gender (used for words such as sister or brother)" value={gender} options={GENDER_OPTIONS} onCommit={(value) => (setGender(value), [])} />
@@ -68,7 +72,7 @@ function Conflict({ session }: { session: Session }) {
         they cannot be saved over the newer version. Download them first if you want to re-enter them.
       </p>
       <div class="row">
-        <button type="button" onClick={() => download(session.state.tree)}>Download my version</button>
+        <button type="button" onClick={() => download(session.state)}>Download my version</button>
         <button
           type="button"
           class="danger"
@@ -92,13 +96,14 @@ interface ToolbarProps {
 }
 
 function Toolbar({ session, visibleTree, isFullTree, personId, showPrivate, onShowPrivate }: ToolbarProps) {
-  const { unsaved, saving, canUndo, canRedo } = session.state;
+  const { unsaved, saving, canUndo, canRedo, trees } = session.state;
   const disconnect = () => {
-    const warning = unsaved ? 'Your unsaved changes will be lost. ' : '';
+    const warning = unsaved || trees.some((path) => session.hasDraft(path)) ? 'Unsaved changes in every tree will be lost. ' : '';
     if (confirm(`${warning}Remove the token from this device? The data repo is not affected.`)) session.disconnect();
   };
   return (
     <header class="toolbar">
+      <TreeMenu session={session} />
       <PersonPicker tree={visibleTree} label="Find a person" onPick={(person) => focusOn(person.id)} />
       {personId !== undefined && (
         <div class="row" role="group" aria-label="View">
@@ -150,7 +155,7 @@ export function App({ session }: { session: Session }) {
       if (!full) setAddressId(personInAddress());
     };
     const onStorage = (event: StorageEvent) => {
-      if (session.repo && event.key === draftKey(session.repo)) setOtherTab(true);
+      if (session.repo && event.key === draftKey(session.repo, session.state.path)) setOtherTab(true);
     };
     addEventListener('hashchange', onHash);
     addEventListener('storage', onStorage);
@@ -169,14 +174,15 @@ export function App({ session }: { session: Session }) {
     return (
       <main class="centred">
         <div class="box">
-          <h1>The family tree could not be opened</h1>
+          <h1>{treeName(session.state.path)} could not be opened</h1>
           <p class="error" role="alert">{problem}</p>
           <p>Nothing has been changed.</p>
           <div class="row">
             <button type="button" class="primary" onClick={() => void session.reload()}>Try again</button>
+            <TreeMenu session={session} />
             <button
               type="button"
-              onClick={() => confirm('Remove the token and any unsaved draft from this device?') && session.disconnect()}
+              onClick={() => confirm('Remove the token and all unsaved drafts from this device?') && session.disconnect()}
             >
               Use a different token
             </button>
@@ -235,7 +241,7 @@ export function App({ session }: { session: Session }) {
           />
         </main>
       )}
-      {!person && <FirstPerson session={session} />}
+      {!person && <FirstPerson key={session.state.path} session={session} />}
     </div>
   );
 }

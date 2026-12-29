@@ -19,9 +19,10 @@ pnpm start   # build, then open http://localhost:4173
 ## Design
 
 - **Hosting:** a static site on GitHub Pages, with no server. This repo holds only code.
-- **Data:** `family.json` and `photos/` live in a separate private repo, edited through GitHub's API.
+- **Data:** `family.json`, any further trees in `trees/<name>.json`, and `photos/` live in a separate private repo, edited through GitHub's API.
 - **Access:** a fine-grained token limited to the data repo, with "Contents: read and write". It is pasted once per device and must never appear in this repo.
 - **Shared storage:** every site under the same `github.io` account can read this app's browser storage, including the token. Only publish trusted sites there.
+- **Several trees:** each is an independent file, named after the tree, with its own draft and conflict check. Trees are deleted on GitHub, not in the app.
 - **Saving:** edits are a local draft until saved as one commit. A save never overwrites changes made on another device.
 - **Photos:** shrunk to 640 pixels, stripped of hidden details such as location, and saved in the same commit as the tree. Replaced photos stay in the data repo.
 - **Private fields:** hidden behind a "show private" switch. This is visual only, since the values are readable in the data repo.
