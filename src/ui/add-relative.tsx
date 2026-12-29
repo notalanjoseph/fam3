@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { formatLifespan } from '../model/display.ts';
 import { findLikelyDuplicates } from '../model/duplicates.ts';
-import { addRelative, createPerson, updatePerson } from '../model/edits.ts';
+import { addRelative, childrenWithOneParent, createPerson, updatePerson } from '../model/edits.ts';
 import type { NewRelative } from '../model/edits.ts';
 import { isPrivate } from '../model/privacy.ts';
 import { indexTree, isFormer, isLineage, otherPartner } from '../model/tree-index.ts';
@@ -54,6 +54,8 @@ export function AddRelative({ tree, anchor, choice, showPrivate, apply, onClose 
   const [otherParentId, setOtherParentId] = useState(current.length === 1 ? otherPartner(current[0]!, anchor.id) : '');
   const [sharedIds, setSharedIds] = useState(parentIds);
   const [married, setMarried] = useState(false);
+  const [untickedIds, setUntickedIds] = useState<string[]>([]);
+  const [childLinkType, setChildLinkType] = useState<ParentType | ''>('');
   const [errors, setErrors] = useState<string[]>([]);
 
   if (kind === 'sibling' && parentIds.length === 0) {
@@ -72,6 +74,7 @@ export function AddRelative({ tree, anchor, choice, showPrivate, apply, onClose 
     setGender(person?.gender ?? startingGender);
     setErrors([]);
   };
+  const sharedChildIds = kind === 'partner' ? childrenWithOneParent(tree, anchor.id, existing?.id) : [];
   const genderHidden = existing !== undefined && !showPrivate && isPrivate(existing, 'gender');
   const describe = (): NewRelative => {
     switch (kind) {
@@ -82,7 +85,12 @@ export function AddRelative({ tree, anchor, choice, showPrivate, apply, onClose 
       case 'sibling':
         return { kind, type, parentIds: sharedIds };
       case 'partner':
-        return { kind, type: partnershipType };
+        return {
+          kind,
+          type: partnershipType,
+          childIds: sharedChildIds.filter((id) => !untickedIds.includes(id)),
+          ...(childLinkType && { childLinkType }),
+        };
     }
   };
   const submit = (event: Event) => {
@@ -161,6 +169,29 @@ export function AddRelative({ tree, anchor, choice, showPrivate, apply, onClose 
         <SelectField label="Partnership" value={partnershipType} options={PARTNERSHIP_TYPE_OPTIONS} onCommit={(value) => (setPartnershipType(value), [])} />
       ) : (
         <SelectField label={LINK_LABELS[kind]} value={type} options={PARENT_TYPE_OPTIONS} onCommit={(value) => (setType(value), [])} />
+      )}
+      {sharedChildIds.length > 0 && (
+        <fieldset>
+          <legend>Also a parent of</legend>
+          {sharedChildIds.map((id) => (
+            <label key={id} class="check">
+              <input
+                type="checkbox"
+                checked={!untickedIds.includes(id)}
+                onChange={(event) =>
+                  setUntickedIds(event.currentTarget.checked ? untickedIds.filter((other) => other !== id) : [...untickedIds, id])
+                }
+              />
+              {nameOf(id)}
+            </label>
+          ))}
+          <SelectField
+            label="Linked as"
+            value={childLinkType}
+            options={[['', `Same as ${anchor.displayName}`], ...PARENT_TYPE_OPTIONS]}
+            onCommit={(value) => (setChildLinkType(value), [])}
+          />
+        </fieldset>
       )}
       {kind === 'child' && partnerIds.length > 0 && (
         <SelectField

@@ -33,6 +33,7 @@ pnpm start   # build, then open http://localhost:4173
 
 - Only a display name is required. Dates may be partial, approximate or a range.
 - Parent links have a type: biological, adoptive, step, guardian or unknown. Partnerships are separate records.
+- A new partner also becomes a parent of children who have no second parent, unless unticked in the form.
 - A living person's full birth date and adoption links start as private.
 - Impossible facts are errors and block an edit. Unusual facts are warnings.
 - `formatVersion` must increase whenever the stored shape changes. Older apps refuse to open newer data.

@@ -1,4 +1,5 @@
 import { privacyChange } from './privacy.ts';
+import { isLineage } from './tree-index.ts';
 import type {
   FamilyTree,
   LifeEvent,
@@ -100,7 +101,33 @@ export type NewRelative =
   | { kind: 'parent'; type: ParentType; marriedToId?: string }
   | { kind: 'child'; type: ParentType; otherParentId?: string }
   | { kind: 'sibling'; type: ParentType; parentIds: string[] }
-  | { kind: 'partner'; type: PartnershipType };
+  | {
+      kind: 'partner';
+      type: PartnershipType;
+      /** Children of the first person who also become the partner's children. */
+      childIds?: string[];
+      /** Without this, each child is linked in the same way as to the first person. */
+      childLinkType?: ParentType;
+    };
+
+/**
+ * The person's own children who have no second parent recorded.
+ * Children already linked to `partnerId` in any way are left out.
+ */
+export function childrenWithOneParent(tree: FamilyTree, personId: string, partnerId?: string): string[] {
+  const ownLinks = tree.parentLinks.filter((link) => link.parentId === personId && isLineage(link.type));
+  return ownLinks
+    .map((link) => link.childId)
+    .filter(
+      (childId) =>
+        !tree.parentLinks.some(
+          (link) =>
+            link.childId === childId &&
+            link.parentId !== personId &&
+            (isLineage(link.type) || link.parentId === partnerId),
+        ),
+    );
+}
 
 /** Connects a new or existing person to `anchorId`, all as one edit. */
 export function addRelative(
@@ -130,6 +157,22 @@ export function addRelative(
       break;
     case 'partner':
       pair(anchorId, person.id, relative.type);
+      for (const childId of relative.childIds ?? []) {
+        const original = tree.parentLinks.find(
+          (candidate) =>
+            candidate.parentId === anchorId && candidate.childId === childId && isLineage(candidate.type),
+        );
+        if (!original) continue;
+        const type = relative.childLinkType ?? original.type;
+        parentLinks.push({
+          id: crypto.randomUUID(),
+          parentId: person.id,
+          childId,
+          type,
+          ...(relative.childLinkType && privateByDefault(relative.childLinkType)),
+          ...(original.private && { private: true }),
+        });
+      }
       break;
   }
 

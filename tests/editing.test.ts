@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { CARD_HEIGHT, CARD_WIDTH, layoutFocus } from '../src/layout/focus-layout.ts';
 import { formatDate, formatLifespan, searchPeople } from '../src/model/display.ts';
-import { addPerson, addRelative, createPerson, removePerson, tidyEvent, updateParentLink, updatePerson } from '../src/model/edits.ts';
+import { addPerson, addRelative, childrenWithOneParent, createPerson, removePerson, tidyEvent, updateParentLink, updatePerson } from '../src/model/edits.ts';
 import { privacyChange, redactTree } from '../src/model/privacy.ts';
 import { parseTree, serialiseTree } from '../src/model/serialise.ts';
 import { indexTree } from '../src/model/tree-index.ts';
 import type { Person } from '../src/model/types.ts';
-import { validateTree } from '../src/model/validate.ts';
+import { newErrors, validateTree } from '../src/model/validate.ts';
 import { findRelationships } from '../src/relationships/finder.ts';
 import { exact, TreeBuilder } from './builder.ts';
 
@@ -30,6 +30,60 @@ describe('edits', () => {
     assert.equal(relation(tree, son.id, grandpa.id), 'great-grandfather');
     assert.deepEqual(validateTree(tree), []);
     assert.equal(serialiseTree(parseTree(serialiseTree(tree))), serialiseTree(tree));
+  });
+
+  describe('a new partner', () => {
+    const family = () =>
+      new TreeBuilder()
+        .people('m:Pa f:Ex f:Aunt')
+        .person('Bio', { birth: { date: exact('1980') } })
+        .people('Adopted Shared Stepkid Ward')
+        .parents('Bio', 'Pa').parents('Adopted', 'Pa', 'adoptive').parents('Shared', 'Pa Ex')
+        .parents('Stepkid', 'Pa', 'step').parents('Ward', 'Pa', 'guardian').tree;
+    const partner = createPerson('New', { gender: 'female' });
+    const linksOf = (tree: ReturnType<typeof family>, parentId: string) =>
+      tree.parentLinks
+        .filter((link) => link.parentId === parentId)
+        .map((link) => [link.childId, link.type, link.private ?? false]);
+
+    it('is offered only children without a second parent', () => {
+      const tree = family();
+      assert.deepEqual(childrenWithOneParent(tree, 'Pa'), ['Bio', 'Adopted']);
+      tree.parentLinks.push({ id: 'x', parentId: 'Aunt', childId: 'Bio', type: 'guardian' });
+      assert.deepEqual(childrenWithOneParent(tree, 'Pa', 'Aunt'), ['Adopted']);
+      assert.deepEqual(childrenWithOneParent(tree, 'Pa'), ['Bio', 'Adopted']);
+    });
+
+    it('is linked to each child in the same way, keeping privacy', () => {
+      const tree = family();
+      tree.parentLinks.find((link) => link.childId === 'Bio')!.private = true;
+      const next = addRelative(tree, 'Pa', { kind: 'partner', type: 'marriage', childIds: ['Bio', 'Adopted'] }, partner);
+      assert.deepEqual(linksOf(next, partner.id), [['Bio', 'biological', true], ['Adopted', 'adoptive', false]]);
+      assert.equal(relation(next, 'Bio', partner.id), 'mother');
+      assert.deepEqual(validateTree(next), []);
+    });
+
+    it('can be a step-parent, and skips unticked children', () => {
+      const next = addRelative(
+        family(),
+        'Pa',
+        { kind: 'partner', type: 'marriage', childIds: ['Bio'], childLinkType: 'step' },
+        partner,
+      );
+      assert.deepEqual(linksOf(next, partner.id), [['Bio', 'step', false]]);
+      assert.equal(relation(next, 'Bio', partner.id), 'stepmother');
+      const none = addRelative(family(), 'Pa', { kind: 'partner', type: 'marriage', childIds: [] }, partner);
+      assert.deepEqual(linksOf(none, partner.id), []);
+      assert.equal(none.partnerships.length, 1);
+    });
+
+    it('is refused when born after a child, naming the child', () => {
+      const young = createPerson('Young', { birth: { date: exact('1990') } });
+      const next = addRelative(family(), 'Pa', { kind: 'partner', type: 'marriage', childIds: ['Bio'] }, young);
+      const [error] = newErrors(family(), next);
+      assert.equal(error?.code, 'born-before-parent');
+      assert.match(error?.message ?? '', /Bio/);
+    });
   });
 
   it('links an existing person without copying them', () => {
