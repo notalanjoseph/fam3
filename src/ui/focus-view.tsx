@@ -1,24 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { CARD_HEIGHT, CARD_WIDTH, layoutFocus } from '../layout/focus-layout.ts';
-import type { LineStyle } from '../layout/focus-layout.ts';
 import { formatLifespan } from '../model/display.ts';
 import { indexTree } from '../model/tree-index.ts';
 import type { FamilyTree } from '../model/types.ts';
+import { findRelationships } from '../relationships/finder.ts';
 import { Avatar } from './avatar.tsx';
 import type { LoadPhoto } from './avatar.tsx';
-import { findRelationships } from '../relationships/finder.ts';
+import { Legend } from './legend.tsx';
 
 const MAX_GENERATIONS = 6;
-const LEGEND: [LineStyle, string][] = [
-  ['biological', 'Biological'],
-  ['adoptive', 'Adoptive'],
-  ['step', 'Step'],
-  ['guardian', 'Guardian'],
-  ['unknown', 'Not specified'],
-  ['partner', 'Partners'],
-  ['former', 'Former partners'],
-];
-
 function Stepper({ label, value, onChange }: { label: string; value: number; onChange: (value: number) => void }) {
   return (
     <div class="stepper" role="group" aria-label={`${label} generations`}>
@@ -95,17 +85,7 @@ export function FocusView({ tree, focusId, onFocus, loadPhoto }: FocusViewProps)
       <div class="tree-tools">
         <Stepper label="Up" value={up} onChange={setUp} />
         <Stepper label="Down" value={down} onChange={setDown} />
-        <details class="legend">
-          <summary>Key</summary>
-          <ul>
-            {LEGEND.map(([style, text]) => (
-              <li key={style}>
-                <svg width="36" height="8" aria-hidden="true"><line class={`line line-${style}`} x1="0" y1="4" x2="36" y2="4" /></svg>
-                {text}
-              </li>
-            ))}
-          </ul>
-        </details>
+        <Legend />
       </div>
     </section>
   );

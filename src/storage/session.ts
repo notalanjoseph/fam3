@@ -41,6 +41,11 @@ export function draftKey({ owner, repo }: Pick<RepoSettings, 'owner' | 'repo'>):
   return `fam3.draft:${owner}/${repo}`.toLowerCase();
 }
 
+/** The last version loaded or saved, for reading without a connection. */
+function copyKey({ owner, repo }: Pick<RepoSettings, 'owner' | 'repo'>): string {
+  return `fam3.copy:${owner}/${repo}`.toLowerCase();
+}
+
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong.';
 }
@@ -56,6 +61,10 @@ function parseJson(text: string | null): unknown {
 function isSettings(value: unknown): value is RepoSettings {
   const { owner, repo, token } = (value ?? {}) as Partial<RepoSettings>;
   return typeof owner === 'string' && typeof repo === 'string' && typeof token === 'string';
+}
+
+function isSnapshot(value: unknown): value is Snapshot {
+  return typeof (value as Partial<Snapshot> | undefined)?.commit === 'string';
 }
 
 function isDraft(value: unknown): value is Draft {
@@ -144,7 +153,10 @@ export class Session {
 
   /** Removes the token, photos and any draft from this device. The data repo is not touched. */
   disconnect(): void {
-    if (this.#settings) this.#storage.removeItem(draftKey(this.#settings));
+    if (this.#settings) {
+      this.#storage.removeItem(draftKey(this.#settings));
+      this.#storage.removeItem(copyKey(this.#settings));
+    }
     this.#storage.removeItem(SETTINGS_KEY);
     void this.#photos.clear();
     for (const url of this.#photoUrls.values()) void url.then((made) => made && URL.revokeObjectURL(made));
@@ -167,7 +179,10 @@ export class Session {
     } catch (error) {
       const draft = this.#readDraft();
       const offline = error instanceof GitHubError && error.failure === 'offline';
-      if (offline && draft) this.#open(draft.base, draft, { problem: messageOf(error) });
+      const copy = parseJson(this.#storage.getItem(copyKey(this.#settings)));
+      const problem = 'You are offline. This is the last copy on this device, and saving needs a connection.';
+      if (offline && draft) this.#open(draft.base, draft, { problem });
+      else if (offline && isSnapshot(copy)) this.#open(copy, undefined, { problem });
       else this.#update({ phase: 'failed', problem: messageOf(error) });
     }
   }
@@ -178,7 +193,18 @@ export class Session {
     return isDraft(draft) ? draft : undefined;
   }
 
+  #keepCopy(snapshot: Snapshot): void {
+    if (!this.#settings) return;
+    try {
+      this.#storage.setItem(copyKey(this.#settings), JSON.stringify(snapshot));
+    } catch {
+      // The space matters more for drafts. An outdated copy would mislead, so remove it.
+      this.#storage.removeItem(copyKey(this.#settings));
+    }
+  }
+
   #openWithDraft(snapshot: Snapshot): void {
+    this.#keepCopy(snapshot);
     const draft = this.#readDraft();
     if (!draft) this.#open(snapshot);
     else if (draft.base.text === snapshot.text) this.#open(snapshot, draft);
@@ -302,6 +328,7 @@ export class Session {
       const photos = await this.#newPhotos(tree);
       this.#base = await this.#remote.save(this.#base, text, 'Update family tree', photos);
       this.#baseText = text;
+      this.#keepCopy(this.#base);
       this.#show(this.#state.tree);
       this.#update({ saving: false, conflict: false });
     } catch (error) {

@@ -215,6 +215,26 @@ describe('session', () => {
     assert.equal(storage.items.has(draftKey(SETTINGS)), true);
   });
 
+  it('opens the last copy without a connection, and saves edits to it later', async () => {
+    const { github, session, storage } = setUp();
+    await session.connect(SETTINGS);
+    add(session, 'Ben');
+    await session.save();
+    github.offline = true;
+    const next = setUp(github, storage).session;
+    await next.start();
+    assert.equal(next.state.phase, 'ready');
+    assert.match(next.state.problem ?? '', /offline/);
+    assert.deepEqual(names(next), ['Ada', 'Ben']);
+    add(next, 'Cas');
+    await next.save();
+    assert.equal(next.state.unsaved, true);
+    github.offline = false;
+    await next.save();
+    assert.equal(next.state.unsaved, false);
+    assert.equal(parseTree(github.files['family.json']!).people.length, 3);
+  });
+
   it('keeps edits made while a save is running', async () => {
     const { github, session } = setUp();
     await session.connect(SETTINGS);

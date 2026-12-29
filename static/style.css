@@ -77,6 +77,7 @@ details[open] > :not(summary) { margin-top: 0.6rem; }
 .results .muted { padding: 0.45rem 0.7rem; }
 
 .workspace { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 24rem; }
+.workspace-full { grid-template-columns: minmax(0, 1fr); }
 .tree { position: relative; min-height: 0; }
 .tree-scroll { height: 100%; overflow: auto; display: grid; }
 .canvas { position: relative; margin: auto; }
@@ -86,6 +87,15 @@ details[open] > :not(summary) { margin-top: 0.6rem; }
 .stepper button { padding: 0 0.6rem; }
 .legend { display: block; padding: 0.4rem 0.7rem; }
 .legend li { display: flex; gap: 0.5rem; align-items: center; }
+
+.tree-full { cursor: grab; user-select: none; touch-action: pan-x pan-y; }
+.tree-full:active { cursor: grabbing; }
+.scaled { position: absolute; inset: 0 auto auto 0; transform-origin: 0 0; }
+.card-place { position: absolute; }
+.card-place .card { position: static; }
+.collapse { position: absolute; left: 50%; bottom: -0.8rem; translate: -50% 0; min-width: 1.6rem; height: 1.6rem; padding: 0 0.4rem; border-radius: 1rem; font-size: 0.8rem; line-height: 1; }
+.collapse[aria-expanded='false'] { background: var(--accent); color: var(--on-accent); }
+[role='group'] > [aria-pressed='true'] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
 
 .card { position: absolute; display: flex; gap: 0.5rem; align-items: center; padding: 0.4rem 0.5rem; text-align: left; border-radius: 12px; line-height: 1.2; }
 .card-focus { border: 2px solid var(--accent); }
@@ -135,5 +145,6 @@ details[open] > .guarded { margin-top: 0.6rem; }
   .app { height: auto; min-height: 100dvh; }
   .workspace { display: block; }
   .tree { height: 58dvh; }
+  .workspace-full .tree { height: 80dvh; }
   .panel { border-left: 0; border-top: 1px solid var(--border); }
 }

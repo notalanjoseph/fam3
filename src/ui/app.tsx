@@ -7,12 +7,15 @@ import { draftKey } from '../storage/session.ts';
 import type { Session } from '../storage/session.ts';
 import { SelectField } from './fields.tsx';
 import { FocusView } from './focus-view.tsx';
+import { FullView } from './full-view.tsx';
+import { enableOffline } from './offline.ts';
 import { GENDER_OPTIONS } from './options.ts';
 import { PersonPanel } from './person-panel.tsx';
 import { PersonPicker } from './person-picker.tsx';
 import { Setup } from './setup.tsx';
 
 const HASH_PREFIX = '#person=';
+const FULL_TREE_HASH = '#tree';
 
 function personInAddress(): string {
   return location.hash.startsWith(HASH_PREFIX) ? decodeURIComponent(location.hash.slice(HASH_PREFIX.length)) : '';
@@ -82,11 +85,13 @@ function Conflict({ session }: { session: Session }) {
 interface ToolbarProps {
   session: Session;
   visibleTree: FamilyTree;
+  isFullTree: boolean;
+  personId: string | undefined;
   showPrivate: boolean;
   onShowPrivate: (show: boolean) => void;
 }
 
-function Toolbar({ session, visibleTree, showPrivate, onShowPrivate }: ToolbarProps) {
+function Toolbar({ session, visibleTree, isFullTree, personId, showPrivate, onShowPrivate }: ToolbarProps) {
   const { unsaved, saving, canUndo, canRedo } = session.state;
   const disconnect = () => {
     const warning = unsaved ? 'Your unsaved changes will be lost. ' : '';
@@ -95,6 +100,12 @@ function Toolbar({ session, visibleTree, showPrivate, onShowPrivate }: ToolbarPr
   return (
     <header class="toolbar">
       <PersonPicker tree={visibleTree} label="Find a person" onPick={(person) => focusOn(person.id)} />
+      {personId !== undefined && (
+        <div class="row" role="group" aria-label="View">
+          <button type="button" aria-pressed={!isFullTree} onClick={() => focusOn(personId)}>One person</button>
+          <button type="button" aria-pressed={isFullTree} onClick={() => (location.hash = FULL_TREE_HASH)}>Full tree</button>
+        </div>
+      )}
       <div class="row">
         <label class="check">
           <input type="checkbox" checked={showPrivate} onChange={(event) => onShowPrivate(event.currentTarget.checked)} />
@@ -117,6 +128,9 @@ export function App({ session }: { session: Session }) {
   const [addressId, setAddressId] = useState(personInAddress);
   const [otherTab, setOtherTab] = useState(false);
   const [showPrivate, setShowPrivate] = useState(false);
+  const [isFullTree, setIsFullTree] = useState(location.hash === FULL_TREE_HASH);
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
+  const [hasUpdate, setHasUpdate] = useState(false);
 
   useEffect(() => {
     const update = () => refresh((count) => count + 1);
@@ -127,8 +141,14 @@ export function App({ session }: { session: Session }) {
       unsubscribe();
     };
   }, [session]);
+  useEffect(() => enableOffline(() => setHasUpdate(true)), []);
   useEffect(() => {
-    const onHash = () => setAddressId(personInAddress());
+    const onHash = () => {
+      const full = location.hash === FULL_TREE_HASH;
+      setIsFullTree(full);
+      // The full tree keeps marking whoever was open before.
+      if (!full) setAddressId(personInAddress());
+    };
     const onStorage = (event: StorageEvent) => {
       if (session.repo && event.key === draftKey(session.repo)) setOtherTab(true);
     };
@@ -172,16 +192,34 @@ export function App({ session }: { session: Session }) {
     tree.people[0];
   return (
     <div class="app">
-      <Toolbar session={session} visibleTree={visibleTree} showPrivate={showPrivate} onShowPrivate={setShowPrivate} />
+      <Toolbar session={session} visibleTree={visibleTree} isFullTree={isFullTree} personId={person?.id} showPrivate={showPrivate} onShowPrivate={setShowPrivate} />
       {conflict && <Conflict session={session} />}
       {problem && <p class="banner" role="alert">{problem}</p>}
+      {hasUpdate && (
+        <p class="banner" role="status">
+          A new version of the app is ready.{' '}
+          <button type="button" onClick={() => location.reload()}>Use it now</button>
+        </p>
+      )}
       {otherTab && (
         <p class="banner" role="alert">
           The tree was edited in another tab.{' '}
           <button type="button" onClick={() => location.reload()}>Load that version</button>
         </p>
       )}
-      {person ? (
+      {person && isFullTree && (
+        <main class="workspace workspace-full">
+          <FullView
+            tree={visibleTree}
+            focusId={person.id}
+            collapsed={collapsed}
+            onCollapse={setCollapsed}
+            onOpen={focusOn}
+            loadPhoto={loadPhoto}
+          />
+        </main>
+      )}
+      {person && !isFullTree && (
         <main class="workspace">
           <FocusView tree={visibleTree} focusId={person.id} onFocus={focusOn} loadPhoto={loadPhoto} />
           <PersonPanel
@@ -196,9 +234,8 @@ export function App({ session }: { session: Session }) {
             loadPhoto={loadPhoto}
           />
         </main>
-      ) : (
-        <FirstPerson session={session} />
       )}
+      {!person && <FirstPerson session={session} />}
     </div>
   );
 }

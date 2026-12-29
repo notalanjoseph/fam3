@@ -5,3 +5,4 @@ import { App } from './app.tsx';
 const session = new Session(localStorage);
 render(<App session={session} />, document.getElementById('app')!);
 void session.start();
+

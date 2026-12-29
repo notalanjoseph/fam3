@@ -7,7 +7,7 @@ import { findRelationships } from '../src/relationships/finder.ts';
 import { kinPaths } from '../src/relationships/kin.ts';
 import { kinShape } from '../src/relationships/labels.ts';
 import { endOf, peopleOn } from '../src/relationships/path.ts';
-import { TreeBuilder } from './builder.ts';
+import { randomFamily, TreeBuilder } from './builder.ts';
 
 const labels = (tree: FamilyTree, from: string, to: string) =>
   findRelationships(tree, from, to).map((relationship) => relationship.label);
@@ -211,33 +211,6 @@ describe('people related in several ways', () => {
     expectAll(tree, [['a', 'b'], ['a', 'ghost']]);
   });
 });
-
-/** A small repeatable random generator, so a failure can be reproduced. */
-function randomiser(seed: number): (limit: number) => number {
-  let state = seed;
-  return (limit) => {
-    state = (Math.imul(state, 1_103_515_245) + 12_345) >>> 0;
-    return Math.floor((state / 2 ** 32) * limit);
-  };
-}
-
-function randomFamily(seed: number, generations: number, size: number): FamilyTree {
-  const random = randomiser(seed);
-  const builder = new TreeBuilder();
-  for (let generation = 0; generation < generations; generation += 1) {
-    for (let place = 0; place < size; place += 1) {
-      const id = `${generation}-${place}`;
-      builder.person(id, { gender: random(2) === 0 ? 'female' : 'male' });
-      if (generation === 0) continue;
-      const first = random(size);
-      const second = (first + 1 + random(size - 1)) % size;
-      const type = random(8) === 0 ? 'adoptive' : 'biological';
-      builder.parents(id, `${generation - 1}-${first} ${generation - 1}-${second}`, type);
-      if (random(2) === 0) builder.couple(`${generation - 1}-${first}`, `${generation - 1}-${second}`);
-    }
-  }
-  return builder.tree;
-}
 
 describe('random families', () => {
   it('always gives real, non-repeating paths that work in both directions', () => {

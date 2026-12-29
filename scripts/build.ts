@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -38,4 +39,20 @@ await writeFile(
   `${dist}/index.html`,
   page.replace('__IMPORT_MAP_HASH__', `sha256-${hash}`).replace('__IMPORT_MAP__', importMap),
 );
+// The offline copy covers every published file except the worker that keeps it.
+const files: Record<string, string> = {};
+const entries = await readdir(dist, { recursive: true, withFileTypes: true });
+const paths = entries
+  .filter((entry) => entry.isFile())
+  .map((entry) => relative(dist, join(entry.parentPath, entry.name)).split(sep).join('/'))
+  .filter((path) => path !== 'sw.js')
+  .sort();
+for (const path of paths) {
+  const content = await readFile(`${dist}/${path}`);
+  files[path] = `sha256-${createHash('sha256').update(content).digest('base64')}`;
+}
+const list = JSON.stringify(files);
+const version = createHash('sha256').update(list).digest('hex').slice(0, 16);
+const worker = await readFile(`${dist}/sw.js`, 'utf8');
+await writeFile(`${dist}/sw.js`, worker.replace('__VERSION__', version).replace('__FILES__', list));
 console.log('Built dist/');
