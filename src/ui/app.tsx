@@ -1,0 +1,204 @@
+import { useEffect, useMemo, useState } from 'preact/hooks';
+import { addPerson, createPerson } from '../model/edits.ts';
+import { redactTree } from '../model/privacy.ts';
+import { serialiseTree } from '../model/serialise.ts';
+import type { FamilyTree, Gender } from '../model/types.ts';
+import { draftKey } from '../storage/session.ts';
+import type { Session } from '../storage/session.ts';
+import { SelectField } from './fields.tsx';
+import { FocusView } from './focus-view.tsx';
+import { GENDER_OPTIONS } from './options.ts';
+import { PersonPanel } from './person-panel.tsx';
+import { PersonPicker } from './person-picker.tsx';
+import { Setup } from './setup.tsx';
+
+const HASH_PREFIX = '#person=';
+
+function personInAddress(): string {
+  return location.hash.startsWith(HASH_PREFIX) ? decodeURIComponent(location.hash.slice(HASH_PREFIX.length)) : '';
+}
+
+/** Keeping the person in the address makes the browser's back button work. */
+function focusOn(personId: string): void {
+  location.hash = HASH_PREFIX + encodeURIComponent(personId);
+}
+
+function download(tree: FamilyTree): void {
+  const url = URL.createObjectURL(new Blob([serialiseTree(tree)], { type: 'application/json' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'family-draft.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+function FirstPerson({ session }: { session: Session }) {
+  const [name, setName] = useState('');
+  const [gender, setGender] = useState<Gender | ''>('');
+  return (
+    <main class="centred">
+      <form
+        class="box"
+        onSubmit={(event) => {
+          event.preventDefault();
+          session.apply(addPerson(session.state.tree, createPerson(name, { lifeStatus: 'living', ...(gender && { gender }) })));
+        }}
+      >
+        <h1>Start with yourself</h1>
+        <p>You can add parents, partners, children and siblings from there.</p>
+        <div class="field">
+          <label for="first-name">Your name</label>
+          <input id="first-name" type="text" required autocomplete="off" value={name} onInput={(event) => setName(event.currentTarget.value)} />
+        </div>
+        <SelectField label="Gender (used for words such as sister or brother)" value={gender} options={GENDER_OPTIONS} onCommit={(value) => (setGender(value), [])} />
+        <button class="primary">Add</button>
+      </form>
+    </main>
+  );
+}
+
+function Conflict({ session }: { session: Session }) {
+  return (
+    <div class="banner banner-strong" role="alert">
+      <p>
+        <strong>The family tree was changed on another device.</strong> Your unsaved changes are still here, but
+        they cannot be saved over the newer version. Download them first if you want to re-enter them.
+      </p>
+      <div class="row">
+        <button type="button" onClick={() => download(session.state.tree)}>Download my version</button>
+        <button
+          type="button"
+          class="danger"
+          onClick={() => confirm('Discard your unsaved changes and load the newer version?') && void session.reload({ discardDraft: true })}
+        >
+          Discard mine and load the newer version
+        </button>
+        <button type="button" onClick={() => session.keepEditing()}>Not now</button>
+      </div>
+    </div>
+  );
+}
+
+interface ToolbarProps {
+  session: Session;
+  visibleTree: FamilyTree;
+  showPrivate: boolean;
+  onShowPrivate: (show: boolean) => void;
+}
+
+function Toolbar({ session, visibleTree, showPrivate, onShowPrivate }: ToolbarProps) {
+  const { unsaved, saving, canUndo, canRedo } = session.state;
+  const disconnect = () => {
+    const warning = unsaved ? 'Your unsaved changes will be lost. ' : '';
+    if (confirm(`${warning}Remove the token from this device? The data repo is not affected.`)) session.disconnect();
+  };
+  return (
+    <header class="toolbar">
+      <PersonPicker tree={visibleTree} label="Find a person" onPick={(person) => focusOn(person.id)} />
+      <div class="row">
+        <label class="check">
+          <input type="checkbox" checked={showPrivate} onChange={(event) => onShowPrivate(event.currentTarget.checked)} />
+          Show private
+        </label>
+        <button type="button" disabled={!canUndo} onClick={() => session.undo()}>Undo</button>
+        <button type="button" disabled={!canRedo} onClick={() => session.redo()}>Redo</button>
+        <button type="button" class="primary" disabled={!unsaved || saving} onClick={() => void session.save()}>
+          {saving ? 'Saving…' : unsaved ? 'Save' : 'Saved'}
+        </button>
+        <button type="button" onClick={disconnect}>Disconnect</button>
+      </div>
+      <span class="visually-hidden" role="status">{unsaved ? 'Unsaved changes' : 'All changes saved'}</span>
+    </header>
+  );
+}
+
+export function App({ session }: { session: Session }) {
+  const [, refresh] = useState(0);
+  const [addressId, setAddressId] = useState(personInAddress);
+  const [otherTab, setOtherTab] = useState(false);
+  const [showPrivate, setShowPrivate] = useState(false);
+
+  useEffect(() => {
+    const update = () => refresh((count) => count + 1);
+    const unsubscribe = session.subscribe(update);
+    // The session may already have changed between the first render and this effect.
+    update();
+    return () => {
+      unsubscribe();
+    };
+  }, [session]);
+  useEffect(() => {
+    const onHash = () => setAddressId(personInAddress());
+    const onStorage = (event: StorageEvent) => {
+      if (session.repo && event.key === draftKey(session.repo)) setOtherTab(true);
+    };
+    addEventListener('hashchange', onHash);
+    addEventListener('storage', onStorage);
+    return () => {
+      removeEventListener('hashchange', onHash);
+      removeEventListener('storage', onStorage);
+    };
+  }, [session]);
+
+  const { phase, tree, problem, conflict } = session.state;
+  const visibleTree = useMemo(() => (showPrivate ? tree : redactTree(tree)), [tree, showPrivate]);
+  const loadPhoto = (path: string) => session.photoUrl(path);
+  if (phase === 'setup') return <Setup session={session} />;
+  if (phase === 'loading') return <main class="centred"><p role="status">Loading…</p></main>;
+  if (phase === 'failed') {
+    return (
+      <main class="centred">
+        <div class="box">
+          <h1>The family tree could not be opened</h1>
+          <p class="error" role="alert">{problem}</p>
+          <p>Nothing has been changed.</p>
+          <div class="row">
+            <button type="button" class="primary" onClick={() => void session.reload()}>Try again</button>
+            <button
+              type="button"
+              onClick={() => confirm('Remove the token and any unsaved draft from this device?') && session.disconnect()}
+            >
+              Use a different token
+            </button>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  const person =
+    tree.people.find(({ id }) => id === addressId) ??
+    tree.people.find(({ id }) => id === tree.startPersonId) ??
+    tree.people[0];
+  return (
+    <div class="app">
+      <Toolbar session={session} visibleTree={visibleTree} showPrivate={showPrivate} onShowPrivate={setShowPrivate} />
+      {conflict && <Conflict session={session} />}
+      {problem && <p class="banner" role="alert">{problem}</p>}
+      {otherTab && (
+        <p class="banner" role="alert">
+          The tree was edited in another tab.{' '}
+          <button type="button" onClick={() => location.reload()}>Load that version</button>
+        </p>
+      )}
+      {person ? (
+        <main class="workspace">
+          <FocusView tree={visibleTree} focusId={person.id} onFocus={focusOn} loadPhoto={loadPhoto} />
+          <PersonPanel
+            key={person.id}
+            tree={tree}
+            visibleTree={visibleTree}
+            showPrivate={showPrivate}
+            person={person}
+            apply={(next) => session.apply(next)}
+            onFocus={focusOn}
+            addPhoto={(photo) => session.addPhoto(photo)}
+            loadPhoto={loadPhoto}
+          />
+        </main>
+      ) : (
+        <FirstPerson session={session} />
+      )}
+    </div>
+  );
+}
