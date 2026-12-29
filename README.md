@@ -12,6 +12,10 @@ pnpm check   # type checking and tests
 pnpm start   # build, then open http://localhost:4173
 ```
 
+## Publishing
+
+`.github/workflows/deploy.yml` checks, builds and publishes the app on every push to `main`. Before the first push, open the repo's Settings, then Pages, and set the source to **GitHub Actions**.
+
 ## Design
 
 - **Hosting:** a static site on GitHub Pages, with no server. This repo holds only code.
@@ -21,6 +25,7 @@ pnpm start   # build, then open http://localhost:4173
 - **Saving:** edits are a local draft until saved as one commit. A save never overwrites changes made on another device.
 - **Photos:** shrunk to 640 pixels, stripped of hidden details such as location, and saved in the same commit as the tree. Replaced photos stay in the data repo.
 - **Private fields:** hidden behind a "show private" switch. This is visual only, since the values are readable in the data repo.
+- **Offline:** the published app and the last loaded tree open without a connection. Photos seen before are kept too. Saving needs a connection.
 - **Dependencies:** Preact is the only planned runtime package. TypeScript and the Node types are used for development only.
 - **Sample data:** always fictional.
 
@@ -46,6 +51,6 @@ pnpm start   # build, then open http://localhost:4173
 - [x] 2. GitHub loading and saving, with the conflict check
 - [x] 3. Editing and focused view
 - [x] 4. Photos and private fields
-- [ ] 5. Full tree view, offline viewing and deployment
+- [x] 5. Full tree view, offline viewing and deployment
 
 Later: GEDCOM, multiple editors, galleries, reminders, sources and translation.
