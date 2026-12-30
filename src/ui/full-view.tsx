@@ -1,4 +1,3 @@
-import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { layoutFull } from '../layout/full-layout.ts';
 import { describePerson } from '../model/display.ts';
@@ -31,8 +30,8 @@ interface FullViewProps {
   loadPhoto: LoadPhoto;
   theme: Theme;
   branches: Branches;
-  /** The button in the corner that returns to one person. */
-  viewSwitch: ComponentChildren;
+  /** Moves the keyboard focus to the person last looked at. */
+  takesFocus: boolean;
 }
 
 /** A point of the drawing to hold still on screen while the scale changes. */
@@ -43,7 +42,7 @@ interface Anchor {
   screenY: number;
 }
 
-export function FullView({ tree, focusId, collapsed, onCollapse, onOpen, loadPhoto, theme, branches, viewSwitch }: FullViewProps) {
+export function FullView({ tree, focusId, collapsed, onCollapse, onOpen, loadPhoto, theme, branches, takesFocus }: FullViewProps) {
   const size = CARD_SIZES[theme];
   const scroller = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
@@ -76,9 +75,7 @@ export function FullView({ tree, focusId, collapsed, onCollapse, onOpen, loadPho
     const view = scroller.current;
     const { width, height } = layoutNow.current;
     if (!view || width === 0) return 1;
-    // The space at the bottom is for the button in the corner.
-    const space = parseFloat(getComputedStyle(view).paddingBottom);
-    return Math.min(1, view.clientWidth / width, (view.clientHeight - space) / height);
+    return Math.min(1, view.clientWidth / width, view.clientHeight / height);
   };
 
   const zoomTo = (next: number, atX: number, atY: number) => {
@@ -121,6 +118,7 @@ export function FullView({ tree, focusId, collapsed, onCollapse, onOpen, loadPho
   useLayoutEffect(() => {
     const view = scroller.current;
     if (!view) return;
+    if (takesFocus) view.querySelector<HTMLElement>('[aria-current]')?.focus({ preventScroll: true });
     const card = layout.cards.find(({ personId }) => personId === focusId);
     const next = Math.max(SMALLEST_READABLE_SCALE, fitScale());
     anchor.current = {
@@ -225,7 +223,7 @@ export function FullView({ tree, focusId, collapsed, onCollapse, onOpen, loadPho
       <Surroundings theme={theme} />
       <div class="tree-scroll tree-full" ref={scroller}>
         <div class={isDetailed ? 'canvas' : 'canvas canvas-distant'} style={{ width: `${layout.width * scale}px`, height: `${layout.height * scale}px` }}>
-          <div class="scaled" style={{ width: `${layout.width}px`, height: `${layout.height}px`, transform: `scale(${scale})` }}>
+          <div class="scaled" style={{ width: `${layout.width}px`, height: `${layout.height}px`, transform: `scale(${scale})`, '--scale': scale }}>
             <TreeLines lines={layout.lines} width={layout.width} height={layout.height} theme={theme} detailed={isDetailed} />
             {layout.cards.map((card) => {
               const person = people.get(card.personId)!;
@@ -236,6 +234,7 @@ export function FullView({ tree, focusId, collapsed, onCollapse, onOpen, loadPho
                     type="button"
                     class={`card ${card.personId === focusId ? 'card-focus' : ''} ${person.lifeStatus === 'deceased' ? 'card-deceased' : ''} branch-${branches.of(card.personId)}`}
                     style={{ width: `${size.width}px`, height: `${size.height}px` }}
+                    aria-current={card.personId === focusId ? 'true' : undefined}
                     title={describePerson(person)}
                     onClick={() => onOpen(card.personId)}
                   >
@@ -269,7 +268,6 @@ export function FullView({ tree, focusId, collapsed, onCollapse, onOpen, loadPho
           <button type="button" onClick={() => onCollapse(new Set())}>Show everyone</button>
         </div>
       )}
-      {viewSwitch}
     </section>
   );
 }

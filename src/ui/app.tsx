@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { findBranches } from '../model/branches.ts';
 import type { Branches } from '../model/branches.ts';
 import { addPerson, createPerson } from '../model/edits.ts';
@@ -24,7 +24,6 @@ import type { Generations, SettingsMenuProps } from './settings-menu.tsx';
 import { Setup } from './setup.tsx';
 import { applyTheme, currentTheme } from './theme.ts';
 import { TreeMenu } from './tree-menu.tsx';
-import { ViewSwitch } from './view-switch.tsx';
 
 const HASH_PREFIX = '#person=';
 const FULL_TREE_HASH = '#tree';
@@ -146,6 +145,8 @@ export function App({ session }: { session: Session }) {
   const [otherTab, setOtherTab] = useState(false);
   const [showPrivate, setShowPrivate] = useState(false);
   const [isFullTree, setIsFullTree] = useState(location.hash === FULL_TREE_HASH);
+  /** Closing the details with the keyboard should not lose the place in the page. */
+  const wasClosed = useRef(false);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const [hasUpdate, setHasUpdate] = useState(false);
   const [theme, setTheme] = useState(currentTheme);
@@ -224,13 +225,6 @@ export function App({ session }: { session: Session }) {
     tree.people.find(({ id }) => id === addressId) ??
     tree.people.find(({ id }) => id === tree.startPersonId) ??
     tree.people[0];
-  const viewSwitch = person && (
-    <ViewSwitch
-      isFullTree={isFullTree}
-      name={visibleTree.people.find(({ id }) => id === person.id)?.displayName ?? ''}
-      onSwitch={() => (isFullTree ? focusOn(person.id) : (location.hash = FULL_TREE_HASH))}
-    />
-  );
   return (
     <div class="app">
       <Toolbar
@@ -271,7 +265,7 @@ export function App({ session }: { session: Session }) {
             loadPhoto={loadPhoto}
             theme={theme}
             branches={branches}
-            viewSwitch={viewSwitch}
+            takesFocus={wasClosed.current}
           />
         </main>
       )}
@@ -285,7 +279,10 @@ export function App({ session }: { session: Session }) {
             showPrivate={showPrivate}
             person={person}
             apply={(next) => session.apply(next)}
-            viewSwitch={viewSwitch}
+            onClose={() => {
+              wasClosed.current = true;
+              location.hash = FULL_TREE_HASH;
+            }}
             onFocus={focusOn}
             addPhoto={(photo) => session.addPhoto(photo)}
             loadPhoto={loadPhoto}

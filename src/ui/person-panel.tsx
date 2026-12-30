@@ -21,6 +21,7 @@ import { AddRelative } from './add-relative.tsx';
 import { Avatar } from './avatar.tsx';
 import type { LoadPhoto } from './avatar.tsx';
 import { DateField, SelectField, TextField } from './fields.tsx';
+import { Icon } from './icons.tsx';
 import {
   END_REASON_OPTIONS,
   GENDER_OPTIONS,
@@ -34,8 +35,8 @@ import { shrinkPhoto } from './shrink-photo.ts';
 import { PersonPicker } from './person-picker.tsx';
 
 interface PanelProps {
-  /** The button that closes the details. */
-  viewSwitch: ComponentChildren;
+  /** Closes the details to show the full tree. */
+  onClose: () => void;
   tree: FamilyTree;
   /** The tree without private details, unless they are being shown. */
   visibleTree: FamilyTree;
@@ -298,7 +299,7 @@ function RelationshipFinder({ tree, person, onFocus }: Pick<PanelProps, 'tree' |
   );
 }
 
-export function PersonPanel({ tree, visibleTree, showPrivate, person, apply, viewSwitch, onFocus, addPhoto, loadPhoto }: PanelProps) {
+export function PersonPanel({ tree, visibleTree, showPrivate, person, apply, onClose, onFocus, addPhoto, loadPhoto }: PanelProps) {
   const visiblePerson = visibleTree.people.find(({ id }) => id === person.id) ?? person;
   const [adding, setAdding] = useState<RelativeChoice>();
   const store: Store = (next) => apply(next).map((issue) => issue.message);
@@ -317,7 +318,9 @@ export function PersonPanel({ tree, visibleTree, showPrivate, person, apply, vie
           <h2>{person.displayName}</h2>
           <p class="muted">{formatLifespan(visiblePerson)}</p>
         </div>
-        {viewSwitch}
+        <button type="button" class="icon close-details" title="Close details" aria-label="Close details" onClick={onClose}>
+          <Icon name="close" />
+        </button>
       </header>
       {issues.length > 0 && (
         <div class="notice">

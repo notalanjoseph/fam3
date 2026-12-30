@@ -6,6 +6,7 @@
   --muted: light-dark(#5b6764, #a3b0ac);
   --border: light-dark(#cfd6d3, #3a4441);
   --accent: light-dark(#2f6f5e, #7cc4ae);
+  --glow: light-dark(#4fb89b, #7cc4ae);
   --on-accent: light-dark(#ffffff, #10201b);
   --danger: light-dark(#a8322a, #f0958d);
   --notice: light-dark(#fdf3d8, #3a321b);
@@ -135,14 +136,13 @@ label.setting { min-height: 2.5rem; cursor: pointer; }
 .tree-scroll { height: 100%; overflow: auto; display: grid; }
 .canvas { position: relative; margin: auto; }
 .canvas svg { position: absolute; inset: 0; }
-.view-switch { position: absolute; z-index: 3; right: 1.4rem; bottom: 1.4rem; min-width: 2.75rem; min-height: 2.75rem; box-shadow: 0 2px 8px rgb(0 0 0 / 0.2); }
 .tree-tools { position: absolute; left: 0.8rem; bottom: 0.8rem; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: end; font-size: 0.9rem; }
 .stepper { display: flex; gap: 0.5rem; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 0.25rem 0.4rem; }
 .stepper button { padding: 0 0.6rem; }
 .legend ul { display: grid; gap: 0.3rem; }
 .legend li { display: flex; gap: 0.5rem; align-items: center; }
 
-.tree-full { padding-bottom: 4.75rem; cursor: grab; user-select: none; touch-action: pan-x pan-y; }
+.tree-full { cursor: grab; user-select: none; touch-action: pan-x pan-y; }
 .tree-full:active { cursor: grabbing; }
 .scaled { position: absolute; inset: 0 auto auto 0; transform-origin: 0 0; }
 .card-place { position: absolute; }
@@ -153,6 +153,8 @@ label.setting { min-height: 2.5rem; cursor: pointer; }
 
 .card { position: absolute; display: flex; gap: 0.5rem; align-items: center; padding: 0.4rem 0.5rem; text-align: left; border-radius: 12px; line-height: 1.2; }
 .card-focus { border: 2px solid var(--accent); }
+/* The person last looked at glows in the full tree. Zooming out makes the glow larger, so that it is still easy to find. */
+.tree-full .card-focus { --reach: min(9px / var(--scale), 30px); z-index: 1; filter: drop-shadow(0 0 calc(var(--reach) / 3) var(--glow)) drop-shadow(0 0 var(--reach) var(--glow)) drop-shadow(0 0 calc(var(--reach) * 1.6) var(--glow)); }
 .card-deceased .avatar { background: var(--muted); }
 .card-text { display: grid; min-width: 0; font-size: 0.85rem; line-height: 1.4; }
 .card-text > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
