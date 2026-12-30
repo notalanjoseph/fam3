@@ -6,7 +6,6 @@ import { indexTree } from '../model/tree-index.ts';
 import type { FamilyTree } from '../model/types.ts';
 import { Avatar } from './avatar.tsx';
 import type { LoadPhoto } from './avatar.tsx';
-import { Legend } from './legend.tsx';
 import { CARD_SIZES, LONG_NAME } from './theme.ts';
 import type { Theme } from './theme.ts';
 import { Surroundings, TreeLines } from './tree-lines.tsx';
@@ -261,10 +260,11 @@ export function FullView({ tree, focusId, collapsed, onCollapse, onOpen, loadPho
           </div>
         </div>
       </div>
-      <div class="tree-tools">
-        {collapsed.size > 0 && <button type="button" onClick={() => onCollapse(new Set())}>Show everyone</button>}
-        <Legend theme={theme} branches={branches} />
-      </div>
+      {collapsed.size > 0 && (
+        <div class="tree-tools">
+          <button type="button" onClick={() => onCollapse(new Set())}>Show everyone</button>
+        </div>
+      )}
     </section>
   );
 }

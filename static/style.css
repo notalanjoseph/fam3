@@ -95,15 +95,17 @@ details[open] > :not(summary) { margin-top: 0.6rem; }
 @media (prefers-reduced-motion: reduce) { .new-tree .icon, .new-tree input { animation: none; } }
 .name-form .error { grid-column: 1 / -1; }
 .trees [aria-current] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
-/* The menu lines up with the end of the toolbar, so that it fits on a phone. */
+/* The menus line up with the end of the toolbar, so that they fit on a phone. */
 .device { position: relative; display: flex; gap: 0.4rem; }
-.settings { position: static; }
-.settings > summary { min-width: 2.5rem; display: grid; place-items: center; height: 100%; list-style: none; }
-.settings > summary::-webkit-details-marker { display: none; }
-.settings[open] > summary { border-color: var(--accent); }
+.device > .dropdown { position: static; }
+.device > .dropdown > .box { left: auto; right: 0; }
+.legend > .box { width: auto; min-width: 14rem; }
+.question { font-size: 1.25rem; font-weight: 700; line-height: 1; }
+.device summary { min-width: 2.5rem; display: grid; place-items: center; height: 100%; list-style: none; }
+.device summary::-webkit-details-marker { display: none; }
+.device [open] > summary { border-color: var(--accent); }
 .settings .gear { transition: rotate 0.25s; }
 .settings[open] .gear { rotate: 45deg; }
-.settings > .box { left: auto; right: 0; }
 .icon { flex: none; display: grid; place-items: center; min-width: 2.5rem; min-height: 2.5rem; padding: 0.3rem; color: var(--accent); }
 .setting { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
 label.setting { min-height: 2.5rem; cursor: pointer; }
@@ -127,9 +129,9 @@ label.setting { min-height: 2.5rem; cursor: pointer; }
 .canvas { position: relative; margin: auto; }
 .canvas svg { position: absolute; inset: 0; }
 .tree-tools { position: absolute; left: 0.8rem; bottom: 0.8rem; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: end; font-size: 0.9rem; }
-.stepper, .legend { display: flex; gap: 0.5rem; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 0.25rem 0.4rem; }
+.stepper { display: flex; gap: 0.5rem; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 0.25rem 0.4rem; }
 .stepper button { padding: 0 0.6rem; }
-.legend { display: block; padding: 0.4rem 0.7rem; }
+.legend ul { display: grid; gap: 0.3rem; }
 .legend li { display: flex; gap: 0.5rem; align-items: center; }
 
 .tree-full { cursor: grab; user-select: none; touch-action: pan-x pan-y; }
@@ -189,7 +191,7 @@ details[open] > .guarded { margin-top: 0.6rem; }
   .app { height: auto; min-height: 100dvh; }
   /* Search and settings share the first row, with everything else below. */
   .toolbar { gap: 0.5rem 0.4rem; padding: 0.6rem 0.75rem; }
-  .toolbar .picker { flex: 1 1 60%; max-width: none; }
+  .toolbar .picker { flex: 1 1 calc(100% - 11rem); max-width: none; }
   .toolbar > .row { order: 1; gap: 0.25rem; flex-wrap: nowrap; }
   .toolbar > .row button { padding: 0.45rem 0.42rem; font-size: 0.84rem; white-space: nowrap; }
   .workspace { display: block; }

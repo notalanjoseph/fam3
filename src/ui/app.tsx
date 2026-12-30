@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { findBranches } from '../model/branches.ts';
+import type { Branches } from '../model/branches.ts';
 import { addPerson, createPerson } from '../model/edits.ts';
 import { redactTree } from '../model/privacy.ts';
 import { indexTree } from '../model/tree-index.ts';
@@ -12,6 +13,7 @@ import { SelectField } from './fields.tsx';
 import { FocusView } from './focus-view.tsx';
 import { FullView } from './full-view.tsx';
 import { Icon } from './icons.tsx';
+import { Legend } from './legend.tsx';
 import { Loading } from './loading.tsx';
 import { enableOffline } from './offline.ts';
 import { GENDER_OPTIONS } from './options.ts';
@@ -107,9 +109,10 @@ interface ToolbarProps extends SettingsMenuProps {
   visibleTree: FamilyTree;
   isFullTree: boolean;
   personId: string | undefined;
+  branches: Branches;
 }
 
-function Toolbar({ visibleTree, isFullTree, personId, ...settings }: ToolbarProps) {
+function Toolbar({ visibleTree, isFullTree, personId, branches, ...settings }: ToolbarProps) {
   const { session } = settings;
   const { unsaved, saving, canUndo, canRedo } = session.state;
   return (
@@ -129,6 +132,7 @@ function Toolbar({ visibleTree, isFullTree, personId, ...settings }: ToolbarProp
         </button>
       </div>
       <div class="device">
+        {personId !== undefined && <Legend theme={settings.theme} branches={branches} />}
         <SettingsMenu {...settings} />
         <button type="button" class="icon" title="Log out" aria-label="Log out" onClick={() => confirmLogOut(session)}>
           <Icon name="leave" />
@@ -230,6 +234,7 @@ export function App({ session }: { session: Session }) {
         visibleTree={visibleTree}
         isFullTree={isFullTree}
         personId={person?.id}
+        branches={branches}
         generations={person && !isFullTree ? generations : undefined}
         onGenerations={setGenerations}
         theme={theme}

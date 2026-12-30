@@ -1,5 +1,6 @@
 import type { Line, LineStyle } from '../layout/family-lines.ts';
 import type { Branches } from '../model/branches.ts';
+import { Dropdown } from './dropdown.tsx';
 import type { Theme } from './theme.ts';
 import { TreeLines } from './tree-lines.tsx';
 
@@ -35,23 +36,27 @@ function Sample({ style, theme }: { style: LineStyle; theme: Theme }) {
 /** Explains the line styles, and the colours of family branches when the theme uses them. */
 export function Legend({ theme, branches }: { theme: Theme; branches: Branches }) {
   return (
-    <details class="legend">
-      <summary>Key</summary>
-      <ul>
-        {theme === 'rococo' && (
-          <>
-            {branches.names.map(({ branch, name }) => <li key={branch}><span class={`swatch branch-${branch}`} />{name}</li>)}
-            <li><span class="swatch branch-other" />Other families</li>
-            <li><span class="swatch swatch-deceased" />Has died</li>
-          </>
-        )}
-        {LEGEND.map(([style, text]) => (
-          <li key={style}>
-            <Sample style={style} theme={theme} />
-            {text}
-          </li>
-        ))}
-      </ul>
-    </details>
+    <Dropdown class="legend" title="Key" button={<><span class="question" aria-hidden="true">?</span><span class="visually-hidden">Key</span></>}>
+      {() => (
+        <>
+          <h3>Key</h3>
+          <ul>
+            {theme === 'rococo' && (
+              <>
+                {branches.names.map(({ branch, name }) => <li key={branch}><span class={`swatch branch-${branch}`} />{name}</li>)}
+                <li><span class="swatch branch-other" />Other families</li>
+                <li><span class="swatch swatch-deceased" />Has died</li>
+              </>
+            )}
+            {LEGEND.map(([style, text]) => (
+              <li key={style}>
+                <Sample style={style} theme={theme} />
+                {text}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </Dropdown>
   );
 }

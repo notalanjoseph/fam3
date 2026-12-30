@@ -7,7 +7,6 @@ import type { FamilyTree } from '../model/types.ts';
 import { findRelationships } from '../relationships/finder.ts';
 import { Avatar } from './avatar.tsx';
 import type { LoadPhoto } from './avatar.tsx';
-import { Legend } from './legend.tsx';
 import type { Generations } from './settings-menu.tsx';
 import { CARD_SIZES, LONG_NAME } from './theme.ts';
 import type { Theme } from './theme.ts';
@@ -120,9 +119,6 @@ export function FocusView({ tree, focusId, generations: { up, down }, onFocus, l
             );
           })}
         </div>
-      </div>
-      <div class="tree-tools">
-        <Legend theme={theme} branches={branches} />
       </div>
     </section>
   );

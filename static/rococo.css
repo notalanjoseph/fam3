@@ -47,8 +47,7 @@
   .tree-scroll { position: absolute; inset: 20px; height: auto; scrollbar-width: thin; }
   .tree-tools { left: 68px; bottom: 28px; right: 68px; pointer-events: none; }
   .tree-tools > * { pointer-events: auto; }
-  .stepper, .legend { border-color: var(--gold); }
-  .legend { max-height: 55dvh; overflow-y: auto; }
+  .stepper { border-color: var(--gold); }
   .surroundings { position: absolute; inset: 0; pointer-events: none; }
   .surroundings::before, .surroundings::after { content: ''; position: absolute; width: min(42%, 400px); aspect-ratio: 1; background: center / contain no-repeat; opacity: 0.36; }
   .surroundings::before { top: 19px; right: 19px; background-image: url(rococo/spray-trailing.svg); }
