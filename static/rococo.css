@@ -44,15 +44,16 @@
   .panel, .tree-scroll { scrollbar-color: var(--border) transparent; }
 
   .tree { background: radial-gradient(ellipse at 50% 45%, #fbf6e9 0, var(--bg) 70%); overflow: hidden; }
-  .tree-scroll { position: absolute; inset: 20px; height: auto; scrollbar-width: thin; }
+  .tree { --band: 20px; }
+  .tree-scroll { position: absolute; inset: var(--band); height: auto; scrollbar-width: thin; }
   .tree-tools { left: 68px; bottom: 28px; right: 68px; pointer-events: none; }
   .tree-tools > * { pointer-events: auto; }
   .stepper { border-color: var(--gold); }
   .surroundings { position: absolute; inset: 0; pointer-events: none; }
   .surroundings::before, .surroundings::after { content: ''; position: absolute; width: min(42%, 400px); aspect-ratio: 1; background: center / contain no-repeat; opacity: 0.36; }
-  .surroundings::before { top: 19px; right: 19px; background-image: url(rococo/spray-trailing.svg); }
-  .surroundings::after { bottom: 19px; left: 19px; background-image: url(rococo/spray-rising.svg); }
-  .band { position: absolute; inset: 0; border: 20px solid transparent; border-image: url(rococo/band.svg) 20 / 20px / 0 round; }
+  .surroundings::before { top: calc(var(--band) - 1px); right: calc(var(--band) - 1px); background-image: url(rococo/spray-trailing.svg); }
+  .surroundings::after { bottom: calc(var(--band) - 1px); left: calc(var(--band) - 1px); background-image: url(rococo/spray-rising.svg); }
+  .band { position: absolute; inset: 0; border: var(--band) solid transparent; border-image: url(rococo/band.svg) 20 / var(--band) / 0 round; }
   .corner { position: absolute; width: 62px; height: 62px; background: url(rococo/corner.svg) 0 0 / contain no-repeat; }
   .corner.top { top: 0; }
   .corner.left { left: 0; }
@@ -105,8 +106,12 @@
   .canvas-distant .line { stroke-width: 4; }
 
   @media (max-width: 800px) {
-    .corner { width: 46px; height: 46px; }
+    /* Phones have little room, so the border is half as wide there, and the full tree goes without. */
+    .tree { --band: 10px; }
+    .corner { width: 31px; height: 31px; }
+    .workspace-full .tree { --band: 0px; }
+    .workspace-full :is(.band, .corner) { display: none; }
     .surroundings::before, .surroundings::after { width: 180px; opacity: 0.45; }
-    .tree-tools { left: 50px; right: 50px; }
+    .tree-tools { left: 34px; right: 34px; bottom: 18px; }
   }
 }
