@@ -81,15 +81,17 @@ details[open] > :not(summary) { margin-top: 0.6rem; }
 .tree-menu > summary { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .trees, .settings section { display: grid; gap: 0.5rem; }
 .trees ul { display: grid; gap: 0.3rem; max-height: 40dvh; overflow-y: auto; }
-.trees li button { width: 100%; text-align: left; overflow-wrap: anywhere; }
+.trees li { display: flex; gap: 0.3rem; }
+.trees li > :first-child { flex: 1; min-width: 0; text-align: left; overflow-wrap: anywhere; }
 .trees [aria-current] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
-.trees form + form { margin-top: 0.6rem; }
 .settings > summary { display: grid; place-items: center; height: 100%; list-style: none; }
 .settings > summary::-webkit-details-marker { display: none; }
 .settings[open] > summary { border-color: var(--accent); }
 .settings .gear { transition: rotate 0.25s; }
 .settings[open] .gear { rotate: 45deg; }
 .settings > .box { left: auto; right: 0; }
+.icon { flex: none; display: grid; place-items: center; min-width: 2.5rem; min-height: 2.5rem; padding: 0.3rem; color: var(--accent); }
+.icon[aria-expanded='true'] { border-color: var(--accent); }
 .setting { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
 
 .banner { padding: 0.6rem 1rem; background: var(--notice); }
