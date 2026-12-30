@@ -39,6 +39,7 @@
   .tree-menu > summary { font-size: 1.2rem; line-height: 1.25; }
   .panel h3 { display: flex; align-items: center; gap: 0.6rem; }
   .panel h3::after { content: ''; flex: 1; min-width: 1rem; height: 1px; background: linear-gradient(90deg, var(--gold), transparent); }
+  .loading { font: italic 600 1.35rem var(--serif); }
   .toolbar, .panel, .panel footer { border-color: var(--gold); }
   .panel, .tree-scroll { scrollbar-color: var(--border) transparent; }
 

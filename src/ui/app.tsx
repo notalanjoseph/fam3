@@ -184,7 +184,14 @@ export function App({ session }: { session: Session }) {
   );
   const loadPhoto = (path: string) => session.photoUrl(path);
   if (phase === 'setup') return <Setup session={session} />;
-  if (phase === 'loading') return <main class="centred"><p role="status">Loading…</p></main>;
+  if (phase === 'loading') {
+    return (
+      <main class="loading">
+        <img src="loading-tree.svg" alt="" width="760" height="750" />
+        <p role="status">Loading…</p>
+      </main>
+    );
+  }
   if (phase === 'failed') {
     return (
       <main class="centred">
