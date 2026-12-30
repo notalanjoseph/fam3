@@ -277,7 +277,7 @@ export function App({ session }: { session: Session }) {
       )}
       {person && !isFullTree && (
         <main class={`workspace branch-${branches.of(person.id)}`}>
-          <FocusView tree={visibleTree} focusId={person.id} generations={generations} onFocus={focusOn} loadPhoto={loadPhoto} theme={theme} branches={branches} viewSwitch={viewSwitch} />
+          <FocusView tree={visibleTree} focusId={person.id} generations={generations} onFocus={focusOn} loadPhoto={loadPhoto} theme={theme} branches={branches} />
           <PersonPanel
             key={person.id}
             tree={tree}
@@ -285,6 +285,7 @@ export function App({ session }: { session: Session }) {
             showPrivate={showPrivate}
             person={person}
             apply={(next) => session.apply(next)}
+            viewSwitch={viewSwitch}
             onFocus={focusOn}
             addPhoto={(photo) => session.addPhoto(photo)}
             loadPhoto={loadPhoto}

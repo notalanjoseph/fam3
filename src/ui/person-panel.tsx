@@ -34,6 +34,8 @@ import { shrinkPhoto } from './shrink-photo.ts';
 import { PersonPicker } from './person-picker.tsx';
 
 interface PanelProps {
+  /** The button that closes the details. */
+  viewSwitch: ComponentChildren;
   tree: FamilyTree;
   /** The tree without private details, unless they are being shown. */
   visibleTree: FamilyTree;
@@ -296,7 +298,7 @@ function RelationshipFinder({ tree, person, onFocus }: Pick<PanelProps, 'tree' |
   );
 }
 
-export function PersonPanel({ tree, visibleTree, showPrivate, person, apply, onFocus, addPhoto, loadPhoto }: PanelProps) {
+export function PersonPanel({ tree, visibleTree, showPrivate, person, apply, viewSwitch, onFocus, addPhoto, loadPhoto }: PanelProps) {
   const visiblePerson = visibleTree.people.find(({ id }) => id === person.id) ?? person;
   const [adding, setAdding] = useState<RelativeChoice>();
   const store: Store = (next) => apply(next).map((issue) => issue.message);
@@ -315,6 +317,7 @@ export function PersonPanel({ tree, visibleTree, showPrivate, person, apply, onF
           <h2>{person.displayName}</h2>
           <p class="muted">{formatLifespan(visiblePerson)}</p>
         </div>
+        {viewSwitch}
       </header>
       {issues.length > 0 && (
         <div class="notice">

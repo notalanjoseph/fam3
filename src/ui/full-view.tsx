@@ -31,7 +31,7 @@ interface FullViewProps {
   loadPhoto: LoadPhoto;
   theme: Theme;
   branches: Branches;
-  /** The button in the corner that opens the other view. */
+  /** The button in the corner that returns to one person. */
   viewSwitch: ComponentChildren;
 }
 

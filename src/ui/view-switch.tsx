@@ -11,18 +11,18 @@ interface ViewSwitchProps {
 /** Each view draws its own button, so the new one takes over the keyboard focus from the one just pressed. */
 let wasPressed = false;
 
-/** A button in the corner of the tree, for moving between one person and the full tree. */
+/** Closes the details of a person to show the full tree, or returns from the full tree to that person. */
 export function ViewSwitch({ isFullTree, name, onSwitch }: ViewSwitchProps) {
   const button = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
     if (wasPressed) button.current?.focus({ preventScroll: true });
     wasPressed = false;
   }, []);
-  const label = isFullTree ? `Back to ${name}` : 'Show the full tree';
+  const label = isFullTree ? `Back to ${name}` : 'Close details';
   return (
     <button
       type="button"
-      class="icon view-switch"
+      class={isFullTree ? 'icon view-switch' : 'icon close-details'}
       title={label}
       aria-label={label}
       ref={button}
@@ -31,7 +31,7 @@ export function ViewSwitch({ isFullTree, name, onSwitch }: ViewSwitchProps) {
         onSwitch();
       }}
     >
-      <Icon name={isFullTree ? 'shrink' : 'expand'} />
+      <Icon name={isFullTree ? 'shrink' : 'close'} />
     </button>
   );
 }

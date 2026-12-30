@@ -1,4 +1,3 @@
-import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import { layoutFocus } from '../layout/focus-layout.ts';
 import { describePerson } from '../model/display.ts';
@@ -41,11 +40,9 @@ interface FocusViewProps {
   loadPhoto: LoadPhoto;
   theme: Theme;
   branches: Branches;
-  /** The button in the corner that opens the other view. */
-  viewSwitch: ComponentChildren;
 }
 
-export function FocusView({ tree, focusId, generations: { up, down }, onFocus, loadPhoto, theme, branches, viewSwitch }: FocusViewProps) {
+export function FocusView({ tree, focusId, generations: { up, down }, onFocus, loadPhoto, theme, branches }: FocusViewProps) {
   const size = CARD_SIZES[theme];
   const scroller = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
@@ -122,7 +119,6 @@ export function FocusView({ tree, focusId, generations: { up, down }, onFocus, l
           })}
         </div>
       </div>
-      {viewSwitch}
     </section>
   );
 }
