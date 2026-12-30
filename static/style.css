@@ -73,7 +73,11 @@ details[open] > :not(summary) { margin-top: 0.6rem; }
 
 .app { position: relative; display: flex; flex-direction: column; height: 100dvh; }
 .toolbar { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: space-between; padding: 0.6rem 1rem; background: var(--surface); border-bottom: 1px solid var(--border); }
-.toolbar .picker { flex: 1 1 14rem; max-width: 24rem; }
+.search { flex: 1 1 14rem; max-width: 24rem; display: flex; gap: 0.4rem; }
+.search .picker { flex: 1; min-width: 0; }
+.search input { height: 100%; padding-left: 2.4rem; }
+.search .picker > svg { position: absolute; left: 0.75rem; top: 50%; translate: 0 -50%; color: var(--muted); pointer-events: none; }
+.search > .icon { display: none; }
 .dropdown { position: relative; }
 .dropdown > summary { padding: 0.45rem 0.7rem; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
 .dropdown > summary:hover { border-color: var(--accent); }
@@ -193,9 +197,20 @@ details[open] > .guarded { margin-top: 0.6rem; }
   .app { height: auto; min-height: 100dvh; }
   /* Search and settings share the first row, with everything else below. */
   .toolbar { gap: 0.5rem 0.4rem; padding: 0.6rem 0.75rem; }
-  .toolbar .picker { flex: 1 1 calc(100% - 11rem); max-width: none; }
+  .search { flex: 1 1 calc(100% - 11rem); max-width: none; }
   .toolbar > .row { order: 1; gap: 0.25rem; flex-wrap: nowrap; }
   .toolbar > .row button { padding: 0.45rem 0.42rem; font-size: 0.84rem; white-space: nowrap; }
+  /* The full tree has one row. An open search box takes all of it. */
+  .toolbar-full { flex-wrap: nowrap; }
+  .toolbar-full .search { flex: none; }
+  .toolbar-full .search-open { flex: 1; }
+  .toolbar-full .search:not(.search-open) > .icon:first-child, .toolbar-full .search-open > .icon:last-child { display: grid; }
+  .toolbar-full .search:not(.search-open) > .picker { display: none; }
+  .toolbar-full > .device { order: 2; }
+  .toolbar-full > [aria-label='View'] { margin-right: auto; }
+  .toolbar-full [aria-pressed='true'], .toolbar-full .log-out, .toolbar-full .edits > :not(.primary) { display: none; }
+  .toolbar-full.toolbar-saved > .edits { display: none; }
+  .toolbar-full:has(.search-open) > :not(.search, .visually-hidden) { display: none; }
   .workspace { display: block; }
   .tree { height: 58dvh; }
   /* The full tree has nothing below it, so it fills the rest of the screen. */

@@ -1,6 +1,7 @@
 import { useId, useState } from 'preact/hooks';
 import { formatLifespan, searchPeople } from '../model/display.ts';
 import type { FamilyTree, Person } from '../model/types.ts';
+import { Icon } from './icons.tsx';
 
 interface PersonPickerProps {
   tree: FamilyTree;
@@ -9,10 +10,12 @@ interface PersonPickerProps {
   showLabel?: boolean;
   excludeId?: string;
   onPick: (person: Person) => void;
+  /** Called when Escape is pressed. */
+  onCancel?: () => void;
 }
 
 /** A search box whose results are chosen with a click, or Enter for the first one. */
-export function PersonPicker({ tree, label, showLabel = false, excludeId, onPick }: PersonPickerProps) {
+export function PersonPicker({ tree, label, showLabel = false, excludeId, onPick, onCancel }: PersonPickerProps) {
   const id = useId();
   const [query, setQuery] = useState('');
   const results = searchPeople(tree, query, 9)
@@ -28,6 +31,7 @@ export function PersonPicker({ tree, label, showLabel = false, excludeId, onPick
       <label for={id} class={showLabel ? '' : 'visually-hidden'}>
         {label}
       </label>
+      {!showLabel && <Icon name="search" />}
       <input
         id={id}
         type="search"
@@ -36,7 +40,10 @@ export function PersonPicker({ tree, label, showLabel = false, excludeId, onPick
         value={query}
         onInput={(event) => setQuery(event.currentTarget.value)}
         onKeyDown={(event) => {
-          if (event.key === 'Escape') setQuery('');
+          if (event.key === 'Escape') {
+            setQuery('');
+            onCancel?.();
+          }
           if (event.key !== 'Enter') return;
           event.preventDefault();
           if (results[0]) pick(results[0]);

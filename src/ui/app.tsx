@@ -18,7 +18,7 @@ import { Loading } from './loading.tsx';
 import { enableOffline } from './offline.ts';
 import { GENDER_OPTIONS } from './options.ts';
 import { PersonPanel } from './person-panel.tsx';
-import { PersonPicker } from './person-picker.tsx';
+import { SearchBox } from './search-box.tsx';
 import { SettingsMenu } from './settings-menu.tsx';
 import type { Generations, SettingsMenuProps } from './settings-menu.tsx';
 import { Setup } from './setup.tsx';
@@ -115,16 +115,18 @@ interface ToolbarProps extends SettingsMenuProps {
 function Toolbar({ visibleTree, isFullTree, personId, branches, ...settings }: ToolbarProps) {
   const { session } = settings;
   const { unsaved, saving, canUndo, canRedo } = session.state;
+  // On a phone, the full tree only shows the buttons that are useful there, so that they fit in one row.
+  const name = ['toolbar', isFullTree && personId !== undefined && 'toolbar-full', !unsaved && !saving && 'toolbar-saved'];
   return (
-    <header class="toolbar">
-      <PersonPicker tree={visibleTree} label="Find a person" onPick={(person) => focusOn(person.id)} />
+    <header class={name.filter(Boolean).join(' ')}>
+      <SearchBox tree={visibleTree} onPick={(person) => focusOn(person.id)} />
       {personId !== undefined && (
         <div class="row" role="group" aria-label="View">
           <button type="button" aria-pressed={!isFullTree} onClick={() => focusOn(personId)}>One person</button>
           <button type="button" aria-pressed={isFullTree} onClick={() => (location.hash = FULL_TREE_HASH)}>Full tree</button>
         </div>
       )}
-      <div class="row">
+      <div class="row edits">
         <button type="button" disabled={!canUndo} onClick={() => session.undo()}>Undo</button>
         <button type="button" disabled={!canRedo} onClick={() => session.redo()}>Redo</button>
         <button type="button" class="primary" disabled={!unsaved || saving} onClick={() => void session.save()}>
@@ -134,7 +136,7 @@ function Toolbar({ visibleTree, isFullTree, personId, branches, ...settings }: T
       <div class="device">
         {personId !== undefined && <Legend theme={settings.theme} branches={branches} />}
         <SettingsMenu {...settings} />
-        <button type="button" class="icon" title="Log out" aria-label="Log out" onClick={() => confirmLogOut(session)}>
+        <button type="button" class="icon log-out" title="Log out" aria-label="Log out" onClick={() => confirmLogOut(session)}>
           <Icon name="leave" />
         </button>
       </div>
