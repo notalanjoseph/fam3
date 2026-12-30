@@ -100,7 +100,7 @@ details[open] > :not(summary) { margin-top: 0.6rem; }
 .scaled { position: absolute; inset: 0 auto auto 0; transform-origin: 0 0; }
 .card-place { position: absolute; }
 .card-place .card { position: static; }
-.collapse { position: absolute; left: 50%; bottom: -0.8rem; translate: -50% 0; min-width: 1.6rem; height: 1.6rem; padding: 0 0.4rem; border-radius: 1rem; font-size: 0.8rem; line-height: 1; }
+.collapse { position: absolute; translate: -50% -50%; min-width: 1.6rem; height: 1.6rem; padding: 0 0.4rem; border-radius: 1rem; font-size: 0.8rem; line-height: 1; }
 .collapse[aria-expanded='false'] { background: var(--accent); color: var(--on-accent); }
 [role='group'] > [aria-pressed='true'] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
 

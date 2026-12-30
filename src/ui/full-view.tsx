@@ -53,17 +53,15 @@ export function FullView({ tree, focusId, collapsed, onCollapse, onOpen, loadPho
 
   const isDetailed = scale >= DETAIL_SCALE;
 
-  const heldPerson = useRef<{ personId: string; screenX: number; screenY: number } | undefined>(undefined);
-  const holdPerson = (personId: string) => {
-    const card = layout.cards.find((candidate) => candidate.personId === personId);
+  const heldToggle = useRef<{ key: string; screenX: number; screenY: number } | undefined>(undefined);
+  const holdToggle = (key: string) => {
+    const toggle = layout.toggles.find((candidate) => candidate.key === key);
     const view = scroller.current;
-    if (!card || !view) return;
-    const x = card.x + size.width / 2;
-    const y = card.y + size.height / 2;
-    heldPerson.current = {
-      personId,
-      screenX: x * scale - view.scrollLeft,
-      screenY: y * scale - view.scrollTop,
+    if (!toggle || !view) return;
+    heldToggle.current = {
+      key,
+      screenX: toggle.x * scale - view.scrollLeft,
+      screenY: toggle.y * scale - view.scrollTop,
     };
   };
 
@@ -99,15 +97,15 @@ export function FullView({ tree, focusId, collapsed, onCollapse, onOpen, loadPho
     anchor.current = undefined;
   }, [scale]);
 
-  // Collapsing a branch moves everything, so keep the person who was clicked in the same place.
+  // Collapsing a branch moves everything, so keep the button that was clicked in the same place.
   useLayoutEffect(() => {
     const view = scroller.current;
-    const held = heldPerson.current;
-    heldPerson.current = undefined;
-    const card = held && layout.cards.find((candidate) => candidate.personId === held.personId);
-    if (!view || !held || !card) return;
-    view.scrollLeft = (card.x + size.width / 2) * scale - held.screenX;
-    view.scrollTop = (card.y + size.height / 2) * scale - held.screenY;
+    const held = heldToggle.current;
+    heldToggle.current = undefined;
+    const toggle = held && layout.toggles.find((candidate) => candidate.key === held.key);
+    if (!view || !held || !toggle) return;
+    view.scrollLeft = toggle.x * scale - held.screenX;
+    view.scrollTop = toggle.y * scale - held.screenY;
   }, [layout]);
 
   // Open at a readable size, centred on the person last looked at.
@@ -204,10 +202,10 @@ export function FullView({ tree, focusId, collapsed, onCollapse, onOpen, loadPho
     };
   }, []);
 
-  const toggle = (personId: string) => {
-    holdPerson(personId);
+  const toggleFamily = (key: string) => {
+    holdToggle(key);
     const next = new Set(collapsed);
-    if (!next.delete(personId)) next.add(personId);
+    if (!next.delete(key)) next.add(key);
     onCollapse(next);
   };
 
@@ -236,21 +234,23 @@ export function FullView({ tree, focusId, collapsed, onCollapse, onOpen, loadPho
                       <small>{formatLifespan(person)}</small>
                     </span>
                   </button>
-                  {card.hasChildren && (
-                    <button
-                      type="button"
-                      class="collapse"
-                      aria-expanded={!card.isCollapsed}
-                      aria-label={`Descendants of ${displayName}`}
-                      title={card.isCollapsed ? 'Show descendants' : 'Hide descendants'}
-                      onClick={() => toggle(card.personId)}
-                    >
-                      {card.isCollapsed ? `+${card.hiddenCount}` : '−'}
-                    </button>
-                  )}
                 </div>
               );
             })}
+            {layout.toggles.map(({ key, parentIds, x, y, isCollapsed, hiddenCount }) => (
+              <button
+                key={key}
+                type="button"
+                class="collapse"
+                style={{ left: `${x}px`, top: `${y}px` }}
+                aria-expanded={!isCollapsed}
+                aria-label={`Descendants of ${parentIds.map((id) => people.get(id)!.displayName).join(' and ')}`}
+                title={isCollapsed ? 'Show descendants' : 'Hide descendants'}
+                onClick={() => toggleFamily(key)}
+              >
+                {isCollapsed ? `+${hiddenCount}` : '−'}
+              </button>
+            ))}
           </div>
         </div>
       </div>

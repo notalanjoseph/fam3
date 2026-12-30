@@ -16,14 +16,30 @@ export interface FullCard {
   /** Top left corner. */
   x: number;
   y: number;
-  hasChildren: boolean;
+}
+
+/** Two parents and the children they share, or one parent and the children recorded with nobody else. */
+export interface Family {
+  key: string;
+  parentIds: string[];
+  childIds: string[];
+}
+
+/** Where to show or hide the descendants of one family. */
+export interface FamilyToggle {
+  key: string;
+  parentIds: string[];
+  /** Centre of the button. */
+  x: number;
+  y: number;
   isCollapsed: boolean;
-  /** How many descendants are hidden below a collapsed person. */
+  /** How many descendants a collapsed family hides. */
   hiddenCount: number;
 }
 
 export interface FullLayout {
   cards: FullCard[];
+  toggles: FamilyToggle[];
   lines: Line[];
   width: number;
   height: number;
@@ -39,13 +55,37 @@ function average(values: number[]): number | undefined {
   return values.length === 0 ? undefined : values.reduce((total, value) => total + value, 0) / values.length;
 }
 
+/** Lists every family, grouped as their lines are drawn. */
+export function findFamilies(index: TreeIndex): Family[] {
+  const families = new Map<string, Family>();
+  for (const childId of index.people.keys()) {
+    const parentsByType = new Map<string, string[]>();
+    for (const { parentId, type } of index.parentLinksOf(childId)) {
+      if (!isLineage(type) || parentId === childId) continue;
+      parentsByType.set(type, [...(parentsByType.get(type) ?? []), parentId]);
+    }
+    for (const parents of parentsByType.values()) {
+      for (const parentIds of parents.length === 2 ? [parents.sort()] : parents.map((parent) => [parent])) {
+        const key = parentIds.join('+');
+        const family = families.get(key) ?? { key, parentIds, childIds: [] };
+        families.set(key, family);
+        if (!family.childIds.includes(childId)) family.childIds.push(childId);
+      }
+    }
+  }
+  return [...families.values()];
+}
+
 /** Family connections among the people being shown. */
 class Kin {
   readonly #index: TreeIndex;
   readonly #shown: ReadonlySet<string>;
+  readonly #collapsed: readonly Family[];
 
-  constructor(index: TreeIndex, shown: ReadonlySet<string>) {
+  /** Parents of a collapsed family stay side by side, although the children joining them are hidden. */
+  constructor(index: TreeIndex, shown: ReadonlySet<string>, collapsed: readonly Family[] = []) {
     this.#index = index;
+    this.#collapsed = collapsed;
     this.#shown = shown;
   }
 
@@ -71,7 +111,8 @@ class Kin {
   mates(id: string): string[] {
     const partners = this.#index.partnershipsOf(id).map((partnership) => otherPartner(partnership, id));
     const coParents = this.children(id).flatMap((childId) => this.parents(childId));
-    return [...new Set([...partners, ...coParents])].filter((mate) => mate !== id && this.#shown.has(mate));
+    const hiddenCoParents = this.#collapsed.flatMap(({ parentIds }) => (parentIds.includes(id) ? parentIds : []));
+    return [...new Set([...partners, ...coParents, ...hiddenCoParents])].filter((mate) => mate !== id && this.#shown.has(mate));
   }
 }
 
@@ -83,22 +124,24 @@ function reach(startId: string, next: (id: string) => string[]): Set<string> {
 }
 
 /**
- * Decides who is shown. Collapsing a person hides their descendants, and also anyone who is
+ * Decides who is shown. Collapsing a family hides its children and their descendants, and also anyone who is
  * connected to the rest of the tree only through those descendants, such as a child's in-laws.
  */
-function choosePeople(index: TreeIndex, collapsed: ReadonlySet<string>) {
+function choosePeople(index: TreeIndex, collapsed: readonly Family[]) {
   const everyone = new Set(index.people.keys());
   const all = new Kin(index, everyone);
   const hiddenCounts = new Map<string, number>();
   const hidden = new Set<string>();
-  for (const id of collapsed) {
-    if (!everyone.has(id)) continue;
-    const descendants = reach(id, (at) => all.children(at));
-    descendants.delete(id);
-    hiddenCounts.set(id, descendants.size);
+  for (const { key, parentIds, childIds } of collapsed) {
+    const descendants = new Set(childIds.flatMap((childId) => [...reach(childId, (at) => all.children(at))]));
+    for (const parentId of parentIds) descendants.delete(parentId);
+    hiddenCounts.set(key, descendants.size);
     for (const descendant of descendants) hidden.add(descendant);
   }
   if (hidden.size === 0) return { shown: everyone, hiddenCounts };
+  const collapsedParents = new Set(
+    collapsed.flatMap(({ parentIds }) => (parentIds.some((id) => hidden.has(id)) ? [] : parentIds)),
+  );
 
   const remaining = new Set([...everyone].filter((id) => !hidden.has(id)));
   const rest = new Kin(index, remaining);
@@ -112,7 +155,7 @@ function choosePeople(index: TreeIndex, collapsed: ReadonlySet<string>) {
     const group = reach(id, around(rest));
     for (const member of group) checked.add(member);
     const wasCutOff = [...group].some((member) => around(all)(member).some((other) => hidden.has(other)));
-    if (wasCutOff && ![...group].some((member) => collapsed.has(member))) {
+    if (wasCutOff && ![...group].some((member) => collapsedParents.has(member))) {
       for (const member of group) shown.delete(member);
     }
   }
@@ -309,17 +352,22 @@ function placeFamily(index: TreeIndex, kin: Kin, generations: Map<string, number
   return new Map([...generations.keys()].map((id) => [id, centre(id)]));
 }
 
-/** Lays out everyone once, one generation per row. Separate families are placed side by side. */
+/**
+ * Lays out everyone once, one generation per row. Separate families are placed side by side.
+ * `collapsedKeys` lists the families whose descendants are hidden.
+ */
 export function layoutFull(
   index: TreeIndex,
   startId: string | undefined,
-  collapsed: ReadonlySet<string> = new Set(),
+  collapsedKeys: ReadonlySet<string> = new Set(),
   size: CardSize = WIDE_CARDS,
 ): FullLayout {
   const slot = size.width + GAP;
+  const families = findFamilies(index);
+  const collapsed = families.filter(({ key }) => collapsedKeys.has(key));
   const { shown, hiddenCounts } = choosePeople(index, collapsed);
-  if (shown.size === 0) return { cards: [], lines: [], width: 0, height: 0 };
-  const kin = new Kin(index, shown);
+  if (shown.size === 0) return { cards: [], toggles: [], lines: [], width: 0, height: 0 };
+  const kin = new Kin(index, shown, collapsed);
   const order = startId !== undefined && shown.has(startId) ? [startId, ...shown] : [...shown];
 
   const spots = new Map<string, Spot>();
@@ -357,34 +405,47 @@ export function layoutFull(
   const lastRow = Math.max(...[...spots.values()].map((spot) => spot.row));
   for (let row = 0; row < lastRow; row += 1) tops.push(tops[row]! + size.height + gapBelow(row, groups, size));
   const topOf = (row: number) => tops[row]!;
-  const lines = [
-    ...drawCouples(
-      [...couples].map(([key, pair]) => ({
-        key,
-        pair,
-        isFormer: index
-          .partnershipsOf(pair[0].key)
-          .filter((partnership) => otherPartner(partnership, pair[0].key) === pair[1].key)
-          .every(isFormer),
-      })),
-      [...spots.values()],
-      topOf,
-      size,
-    ),
-    ...drawFamilies(groups, topOf, size),
-  ];
+  const coupleLines = drawCouples(
+    [...couples].map(([key, pair]) => ({
+      key,
+      pair,
+      isFormer: index
+        .partnershipsOf(pair[0].key)
+        .filter((partnership) => otherPartner(partnership, pair[0].key) === pair[1].key)
+        .every(isFormer),
+    })),
+    [...spots.values()],
+    topOf,
+    size,
+  );
 
-  const all = new Kin(index, new Set(index.people.keys()));
+  const joins = new Map(coupleLines.map(({ key, joinX }) => [key, joinX]));
+  const toggles = families.flatMap(({ key, parentIds, childIds }): FamilyToggle[] => {
+    const parents = parentIds.flatMap((id) => spots.get(id) ?? []);
+    const isCollapsed = collapsedKeys.has(key);
+    // Another collapsed family can already hide the same children.
+    if (parents.length < parentIds.length || !(isCollapsed || childIds.some((id) => shown.has(id)))) return [];
+    const lowest = parents.reduce((a, b) => (b.row > a.row ? b : a));
+    const isLevel = parents.every(({ row }) => row === lowest.row);
+    const bottom = topOf(lowest.row) + size.height;
+    const place = { x: lowest.x, y: bottom + size.firstLane / 2 };
+    if (parents.length === 2 && isLevel) {
+      const joinX = joins.get(key);
+      place.x = joinX ?? (parents[0]!.x + parents[1]!.x) / 2;
+      // Without a couple's line, the two parents' own lines first meet where they run level.
+      const group = groups.find((candidate) => candidate.parents.length === 2 && candidate.parents.every((parent) => parents.includes(parent)));
+      if (joinX === undefined && group) place.y = bottom + size.firstLane + group.lane * size.laneHeight;
+    }
+    return [{ key, parentIds, ...place, isCollapsed, hiddenCount: hiddenCounts.get(key) ?? 0 }];
+  });
   return {
     cards: [...shown].map((personId) => ({
       personId,
       x: spots.get(personId)!.x - size.width / 2,
       y: topOf(spots.get(personId)!.row),
-      hasChildren: all.children(personId).length > 0,
-      isCollapsed: collapsed.has(personId),
-      hiddenCount: hiddenCounts.get(personId) ?? 0,
     })),
-    lines,
+    toggles,
+    lines: [...coupleLines, ...drawFamilies(groups, topOf, size)],
     width: right - slot + PADDING,
     height: tops[lastRow]! + size.height + PADDING,
   };

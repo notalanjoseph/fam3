@@ -94,7 +94,7 @@
   .card-text em { font-style: italic; order: 1; }
   .card-text small { order: 2; }
   .card-text small:empty, .card-text em:empty { display: none; }
-  .collapse { z-index: 2; bottom: -1.1rem; border-color: var(--vine); }
+  .collapse { z-index: 2; border-color: var(--vine); }
 
   .avatar-large { width: 72px; height: 90px; margin: 6px; overflow: visible; }
   .avatar-large img { border-radius: 50%; }

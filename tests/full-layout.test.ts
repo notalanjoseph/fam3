@@ -1,15 +1,19 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { PORTRAIT_CARDS, WIDE_CARDS } from '../src/layout/family-lines.ts';
-import { layoutFull } from '../src/layout/full-layout.ts';
+import { findFamilies, layoutFull } from '../src/layout/full-layout.ts';
 import type { FullCard, FullLayout } from '../src/layout/full-layout.ts';
 import { indexTree } from '../src/model/tree-index.ts';
 import type { FamilyTree } from '../src/model/types.ts';
 import { randomFamily, TreeBuilder } from './builder.ts';
 
 for (const [name, size] of Object.entries({ wide: WIDE_CARDS, portrait: PORTRAIT_CARDS })) {
-  const lay = (tree: FamilyTree, collapsed: string[] = [], start?: string) =>
-    layoutFull(indexTree(tree), start, new Set(collapsed), size);
+  /** Collapses every family in which one of these people is a parent. */
+  const lay = (tree: FamilyTree, parents: string[] = [], start?: string) => {
+    const index = indexTree(tree);
+    const families = findFamilies(index).filter(({ parentIds }) => parentIds.some((id) => parents.includes(id)));
+    return layoutFull(index, start, new Set(families.map(({ key }) => key)), size);
+  };
   const byId = (layout: FullLayout) => new Map(layout.cards.map((card) => [card.personId, card]));
   const shown = (layout: FullLayout) => layout.cards.map((card) => card.personId).sort();
 
@@ -69,9 +73,39 @@ for (const [name, size] of Object.entries({ wide: WIDE_CARDS, portrait: PORTRAIT
       const layout = lay(family(), ['Dad']);
       checkTidy(family(), layout);
       assert.deepEqual(shown(layout), ['Aunt', 'Cousin', 'Dad', 'Gma', 'Gpa', 'Mum', 'MumDad', 'Stranger']);
-      assert.equal(byId(layout).get('Dad')!.hiddenCount, 3);
+      assert.equal(layout.toggles.find(({ key }) => key === 'Dad+Mum')!.hiddenCount, 3);
       assert.deepEqual(shown(lay(family(), ['Gpa'])), ['Gma', 'Gpa', 'Stranger']);
       assert.equal(shown(lay(family(), ['Gpa', 'Dad'])).length, 3);
+    });
+
+    it('gives each couple one button, on the line to their children', () => {
+      const layout = lay(family());
+      assert.deepEqual(
+        layout.toggles.map(({ key }) => key).sort(),
+        ['Aunt', 'Dad+Mum', 'Gma+Gpa', 'Me+Wife', 'MumDad', 'WifeMum'],
+      );
+      const cards = byId(layout);
+      const { x, y } = layout.toggles.find(({ key }) => key === 'Dad+Mum')!;
+      assert.equal(x, layout.lines.find(({ key }) => key === 'Dad+Mum')!.joinX);
+      const bottom = cards.get('Dad')!.y + size.height;
+      assert.ok(y > bottom && y < cards.get('Me')!.y);
+      assert.equal(layout.toggles.find(({ key }) => key === 'Aunt')!.x, cards.get('Aunt')!.x + size.width / 2);
+    });
+
+    it('collapses each marriage separately', () => {
+      const { tree } = new TreeBuilder()
+        .people('Me Ex Wife A B').parents('A', 'Me Ex').parents('B', 'Me Wife').couple('Me', 'Ex').couple('Me', 'Wife');
+      const layout = layoutFull(indexTree(tree), 'Me', new Set(['Ex+Me']), size);
+      checkTidy(tree, layout);
+      assert.deepEqual(shown(layout), ['B', 'Ex', 'Me', 'Wife']);
+    });
+
+    it('keeps parents together when their only link is a hidden child', () => {
+      const { tree } = new TreeBuilder().people('Ann Bob Kid Other').parents('Kid', 'Ann Bob').parents('Other', 'Ann');
+      const layout = layoutFull(indexTree(tree), 'Ann', new Set(['Ann+Bob']), size);
+      assert.deepEqual(shown(layout), ['Ann', 'Bob', 'Other']);
+      const cards = byId(layout);
+      assert.ok(Math.abs(cards.get('Ann')!.x - cards.get('Bob')!.x) < size.width * 1.5);
     });
 
     it('copes with marriages between generations and between cousins', () => {
