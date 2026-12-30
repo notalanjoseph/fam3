@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import type { Session } from '../storage/session.ts';
 import { treeName } from '../storage/tree-files.ts';
+import { Dropdown } from './dropdown.tsx';
 
 interface NameFormProps {
   label: string;
@@ -35,55 +36,36 @@ function NameForm({ label, action, initial = '', onSubmit }: NameFormProps) {
 }
 
 /** Lists the family trees in the data repo, and creates or renames them. */
-export function TreeMenu({ session }: { session: Session }) {
-  const menu = useRef<HTMLDetailsElement>(null);
+export function TreeChooser({ session, onDone }: { session: Session; onDone: () => void }) {
   const { path, trees, saving } = session.state;
-  const close = () => {
-    if (menu.current) menu.current.open = false;
-  };
-
-  useEffect(() => {
-    const onPointerDown = (event: PointerEvent) => {
-      if (!menu.current?.contains(event.target as Node)) close();
-    };
-    addEventListener('pointerdown', onPointerDown);
-    return () => removeEventListener('pointerdown', onPointerDown);
-  }, []);
-
   return (
-    <details
-      class="tree-menu"
-      ref={menu}
-      onKeyDown={(event) => {
-        if (event.key === 'Escape') close();
-      }}
-    >
-      <summary title="Switch, add or rename trees">{treeName(path)}</summary>
-      <div class="box">
-        <ul>
-          {trees.map((tree) => (
-            <li key={tree}>
-              <button
-                type="button"
-                aria-current={tree === path ? 'true' : undefined}
-                disabled={saving}
-                onClick={() => {
-                  close();
-                  if (tree !== path) void session.openTree(tree);
-                }}
-              >
-                {treeName(tree)}
-                {session.hasDraft(tree) && <small> unsaved</small>}
-              </button>
-            </li>
-          ))}
-        </ul>
+    <div class="trees">
+      <ul>
+        {trees.map((tree) => (
+          <li key={tree}>
+            <button
+              type="button"
+              aria-current={tree === path ? 'true' : undefined}
+              disabled={saving}
+              onClick={() => {
+                onDone();
+                if (tree !== path) void session.openTree(tree);
+              }}
+            >
+              {treeName(tree)}
+              {session.hasDraft(tree) && <small> unsaved</small>}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <details>
+        <summary>Add or rename</summary>
         <NameForm
           label="New tree"
           action="Create"
           onSubmit={(name) => {
             const problem = session.createTree(name);
-            if (problem === undefined) close();
+            if (problem === undefined) onDone();
             return problem;
           }}
         />
@@ -93,7 +75,16 @@ export function TreeMenu({ session }: { session: Session }) {
           initial={treeName(path)}
           onSubmit={(name) => session.renameTree(name)}
         />
-      </div>
-    </details>
+      </details>
+    </div>
+  );
+}
+
+/** The trees on their own, for when the open one cannot be shown. */
+export function TreeMenu({ session }: { session: Session }) {
+  return (
+    <Dropdown class="tree-menu" title="Switch, add or rename trees" button={treeName(session.state.path)}>
+      {(close) => <TreeChooser session={session} onDone={close} />}
+    </Dropdown>
   );
 }

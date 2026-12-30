@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import { layoutFocus } from '../layout/focus-layout.ts';
 import { formatLifespan } from '../model/display.ts';
 import type { Branches } from '../model/branches.ts';
@@ -8,11 +8,11 @@ import { findRelationships } from '../relationships/finder.ts';
 import { Avatar } from './avatar.tsx';
 import type { LoadPhoto } from './avatar.tsx';
 import { Legend } from './legend.tsx';
+import type { Generations } from './settings-menu.tsx';
 import { CARD_SIZES, LONG_NAME } from './theme.ts';
 import type { Theme } from './theme.ts';
 import { Surroundings, TreeLines } from './tree-lines.tsx';
 
-const MAX_GENERATIONS = 6;
 const GLIDE = { duration: 280, easing: 'ease-out' };
 
 /** Keeps a position on screen, unless that leaves too little room for the relatives around the card. */
@@ -33,33 +33,18 @@ function placeCanvas(view: HTMLElement, canvas: HTMLElement, left: number, top: 
   view.scrollTop = Math.max(0, -top);
 }
 
-function Stepper({ label, value, onChange }: { label: string; value: number; onChange: (value: number) => void }) {
-  return (
-    <div class="stepper" role="group" aria-label={`${label} generations`}>
-      <button type="button" aria-label={`Fewer generations ${label.toLowerCase()}`} disabled={value === 0} onClick={() => onChange(value - 1)}>
-        −
-      </button>
-      <span>{label} {value}</span>
-      <button type="button" aria-label={`More generations ${label.toLowerCase()}`} disabled={value === MAX_GENERATIONS} onClick={() => onChange(value + 1)}>
-        +
-      </button>
-    </div>
-  );
-}
-
 interface FocusViewProps {
   tree: FamilyTree;
   focusId: string;
+  generations: Generations;
   onFocus: (personId: string) => void;
   loadPhoto: LoadPhoto;
   theme: Theme;
   branches: Branches;
 }
 
-export function FocusView({ tree, focusId, onFocus, loadPhoto, theme, branches }: FocusViewProps) {
+export function FocusView({ tree, focusId, generations: { up, down }, onFocus, loadPhoto, theme, branches }: FocusViewProps) {
   const size = CARD_SIZES[theme];
-  const [up, setUp] = useState(2);
-  const [down, setDown] = useState(2);
   const scroller = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
   const people = useMemo(() => new Map(tree.people.map((person) => [person.id, person])), [tree]);
@@ -137,8 +122,6 @@ export function FocusView({ tree, focusId, onFocus, loadPhoto, theme, branches }
         </div>
       </div>
       <div class="tree-tools">
-        <Stepper label="Up" value={up} onChange={setUp} />
-        <Stepper label="Down" value={down} onChange={setDown} />
         <Legend theme={theme} branches={branches} />
       </div>
     </section>

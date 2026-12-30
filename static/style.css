@@ -74,12 +74,23 @@ details[open] > :not(summary) { margin-top: 0.6rem; }
 .app { position: relative; display: flex; flex-direction: column; height: 100dvh; }
 .toolbar { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: space-between; padding: 0.6rem 1rem; background: var(--surface); border-bottom: 1px solid var(--border); }
 .toolbar .picker { flex: 1 1 14rem; max-width: 24rem; }
-.tree-menu { position: relative; }
-.tree-menu > summary { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0.45rem 0.7rem; border: 1px solid var(--border); border-radius: 8px; font-weight: 600; }
-.tree-menu > .box { position: absolute; z-index: 6; top: 100%; left: 0; width: min(20rem, calc(100vw - 2rem)); margin-top: 0.3rem; box-shadow: 0 8px 24px rgb(0 0 0 / 0.2); }
-.tree-menu ul { display: grid; gap: 0.3rem; max-height: 40dvh; overflow-y: auto; }
-.tree-menu li button { width: 100%; text-align: left; overflow-wrap: anywhere; }
-.tree-menu [aria-current] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.dropdown { position: relative; }
+.dropdown > summary { padding: 0.45rem 0.7rem; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
+.dropdown > summary:hover { border-color: var(--accent); }
+.dropdown > .box { position: absolute; z-index: 6; top: 100%; left: 0; width: min(20rem, calc(100vw - 2rem)); max-height: calc(100dvh - 6rem); overflow-y: auto; margin-top: 0.3rem; box-shadow: 0 8px 24px rgb(0 0 0 / 0.2); }
+.tree-menu > summary { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.trees, .settings section { display: grid; gap: 0.5rem; }
+.trees ul { display: grid; gap: 0.3rem; max-height: 40dvh; overflow-y: auto; }
+.trees li button { width: 100%; text-align: left; overflow-wrap: anywhere; }
+.trees [aria-current] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.trees form + form { margin-top: 0.6rem; }
+.settings > summary { display: grid; place-items: center; height: 100%; list-style: none; }
+.settings > summary::-webkit-details-marker { display: none; }
+.settings[open] > summary { border-color: var(--accent); }
+.settings .gear { transition: rotate 0.25s; }
+.settings[open] .gear { rotate: 45deg; }
+.settings > .box { left: auto; right: 0; }
+.setting { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
 
 .banner { padding: 0.6rem 1rem; background: var(--notice); }
 .banner-strong { display: grid; gap: 0.6rem; }
@@ -156,6 +167,11 @@ details[open] > .guarded { margin-top: 0.6rem; }
 
 @media (max-width: 800px) {
   .app { height: auto; min-height: 100dvh; }
+  /* Search and settings share the first row, with everything else below. */
+  .toolbar { gap: 0.5rem 0.4rem; padding: 0.6rem 0.75rem; }
+  .toolbar .picker { flex: 1 1 60%; max-width: none; }
+  .toolbar > .row { order: 1; gap: 0.25rem; flex-wrap: nowrap; }
+  .toolbar > .row button { padding: 0.45rem 0.42rem; font-size: 0.84rem; white-space: nowrap; }
   .workspace { display: block; }
   .tree { height: 58dvh; }
   .workspace-full .tree { height: 80dvh; }

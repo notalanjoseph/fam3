@@ -16,9 +16,10 @@ import { enableOffline } from './offline.ts';
 import { GENDER_OPTIONS } from './options.ts';
 import { PersonPanel } from './person-panel.tsx';
 import { PersonPicker } from './person-picker.tsx';
+import { SettingsMenu } from './settings-menu.tsx';
+import type { Generations, SettingsMenuProps } from './settings-menu.tsx';
 import { Setup } from './setup.tsx';
-import { applyTheme, currentTheme, THEMES } from './theme.ts';
-import type { Theme } from './theme.ts';
+import { applyTheme, currentTheme } from './theme.ts';
 import { TreeMenu } from './tree-menu.tsx';
 
 const HASH_PREFIX = '#person=';
@@ -91,26 +92,17 @@ function Conflict({ session }: { session: Session }) {
   );
 }
 
-interface ToolbarProps {
-  session: Session;
+interface ToolbarProps extends SettingsMenuProps {
   visibleTree: FamilyTree;
   isFullTree: boolean;
   personId: string | undefined;
-  showPrivate: boolean;
-  onShowPrivate: (show: boolean) => void;
-  theme: Theme;
-  onTheme: (theme: Theme) => void;
 }
 
-function Toolbar({ session, visibleTree, isFullTree, personId, showPrivate, onShowPrivate, theme, onTheme }: ToolbarProps) {
-  const { unsaved, saving, canUndo, canRedo, trees } = session.state;
-  const disconnect = () => {
-    const warning = unsaved || trees.some((path) => session.hasDraft(path)) ? 'Unsaved changes in every tree will be lost. ' : '';
-    if (confirm(`${warning}Remove the token from this device? The data repo is not affected.`)) session.disconnect();
-  };
+function Toolbar({ visibleTree, isFullTree, personId, ...settings }: ToolbarProps) {
+  const { session } = settings;
+  const { unsaved, saving, canUndo, canRedo } = session.state;
   return (
     <header class="toolbar">
-      <TreeMenu session={session} />
       <PersonPicker tree={visibleTree} label="Find a person" onPick={(person) => focusOn(person.id)} />
       {personId !== undefined && (
         <div class="row" role="group" aria-label="View">
@@ -119,20 +111,13 @@ function Toolbar({ session, visibleTree, isFullTree, personId, showPrivate, onSh
         </div>
       )}
       <div class="row">
-        <label class="check">
-          <input type="checkbox" checked={showPrivate} onChange={(event) => onShowPrivate(event.currentTarget.checked)} />
-          Show private
-        </label>
-        <select aria-label="Theme" title="Theme" value={theme} onChange={(event) => onTheme(event.currentTarget.value as Theme)}>
-          {THEMES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
-        </select>
         <button type="button" disabled={!canUndo} onClick={() => session.undo()}>Undo</button>
         <button type="button" disabled={!canRedo} onClick={() => session.redo()}>Redo</button>
         <button type="button" class="primary" disabled={!unsaved || saving} onClick={() => void session.save()}>
           {saving ? 'Saving…' : unsaved ? 'Save' : 'Saved'}
         </button>
-        <button type="button" onClick={disconnect}>Disconnect</button>
       </div>
+      <SettingsMenu {...settings} />
       <span class="visually-hidden" role="status">{unsaved ? 'Unsaved changes' : 'All changes saved'}</span>
     </header>
   );
@@ -147,6 +132,7 @@ export function App({ session }: { session: Session }) {
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const [hasUpdate, setHasUpdate] = useState(false);
   const [theme, setTheme] = useState(currentTheme);
+  const [generations, setGenerations] = useState<Generations>({ up: 2, down: 2 });
 
   useEffect(() => {
     const update = () => refresh((count) => count + 1);
@@ -176,7 +162,11 @@ export function App({ session }: { session: Session }) {
     };
   }, [session]);
 
-  const { phase, tree, problem, conflict } = session.state;
+  const { phase, tree, path, problem, conflict } = session.state;
+  // The toolbar does not name the open tree, so the browser tab does.
+  useEffect(() => {
+    document.title = phase === 'ready' && path !== MAIN_TREE ? `${treeName(path)} - Family tree` : 'Family tree';
+  }, [phase, path]);
   // The tree greets a new visitor, but does not hold up someone who has just disconnected.
   const [isGrown, setIsGrown] = useState(false);
   useEffect(() => {
@@ -219,7 +209,18 @@ export function App({ session }: { session: Session }) {
     tree.people[0];
   return (
     <div class="app">
-      <Toolbar session={session} visibleTree={visibleTree} isFullTree={isFullTree} personId={person?.id} showPrivate={showPrivate} onShowPrivate={setShowPrivate} theme={theme} onTheme={(next) => (applyTheme(next), setTheme(next))} />
+      <Toolbar
+        session={session}
+        visibleTree={visibleTree}
+        isFullTree={isFullTree}
+        personId={person?.id}
+        generations={person && !isFullTree ? generations : undefined}
+        onGenerations={setGenerations}
+        theme={theme}
+        onTheme={(next) => (applyTheme(next), setTheme(next))}
+        showPrivate={showPrivate}
+        onShowPrivate={setShowPrivate}
+      />
       {conflict && <Conflict session={session} />}
       {problem && <p class="banner" role="alert">{problem}</p>}
       {hasUpdate && (
@@ -250,7 +251,7 @@ export function App({ session }: { session: Session }) {
       )}
       {person && !isFullTree && (
         <main class={`workspace branch-${branches.of(person.id)}`}>
-          <FocusView tree={visibleTree} focusId={person.id} onFocus={focusOn} loadPhoto={loadPhoto} theme={theme} branches={branches} />
+          <FocusView tree={visibleTree} focusId={person.id} generations={generations} onFocus={focusOn} loadPhoto={loadPhoto} theme={theme} branches={branches} />
           <PersonPanel
             key={person.id}
             tree={tree}
