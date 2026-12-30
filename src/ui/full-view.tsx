@@ -1,12 +1,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { layoutFull } from '../layout/full-layout.ts';
-import { formatLifespan } from '../model/display.ts';
+import { describePerson } from '../model/display.ts';
 import type { Branches } from '../model/branches.ts';
 import { indexTree } from '../model/tree-index.ts';
 import type { FamilyTree } from '../model/types.ts';
 import { Avatar } from './avatar.tsx';
 import type { LoadPhoto } from './avatar.tsx';
-import { CARD_SIZES, LONG_NAME } from './theme.ts';
+import { CARD_SIZES, nameClass } from './theme.ts';
 import type { Theme } from './theme.ts';
 import { Surroundings, TreeLines } from './tree-lines.tsx';
 
@@ -231,13 +231,12 @@ export function FullView({ tree, focusId, collapsed, onCollapse, onOpen, loadPho
                     type="button"
                     class={`card ${card.personId === focusId ? 'card-focus' : ''} ${person.lifeStatus === 'deceased' ? 'card-deceased' : ''} branch-${branches.of(card.personId)}`}
                     style={{ width: `${size.width}px`, height: `${size.height}px` }}
-                    title={displayName}
+                    title={describePerson(person)}
                     onClick={() => onOpen(card.personId)}
                   >
                     <Avatar person={person} loadPhoto={loadPhoto} />
                     <span class="card-text">
-                      <strong class={displayName.length > LONG_NAME ? 'name-long' : undefined}>{displayName}</strong>
-                      <small>{formatLifespan(person)}</small>
+                      <strong class={nameClass(displayName)}>{displayName}</strong>
                     </span>
                   </button>
                 </div>

@@ -31,6 +31,11 @@ export function formatLifespan({ birth, death, lifeStatus }: Person): string {
   return born ? `born ${born}` : '';
 }
 
+/** The name with the years, for places where the years appear only on request. */
+export function describePerson(person: Person): string {
+  return [person.displayName, formatLifespan(person)].filter(Boolean).join(', ');
+}
+
 export function compareNames(a: Person, b: Person): number {
   return a.displayName.localeCompare(b.displayName) || (a.id < b.id ? -1 : 1);
 }

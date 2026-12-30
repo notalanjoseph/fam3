@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import { layoutFocus } from '../layout/focus-layout.ts';
-import { formatLifespan } from '../model/display.ts';
+import { describePerson } from '../model/display.ts';
 import type { Branches } from '../model/branches.ts';
 import { indexTree } from '../model/tree-index.ts';
 import type { FamilyTree } from '../model/types.ts';
@@ -8,7 +8,7 @@ import { findRelationships } from '../relationships/finder.ts';
 import { Avatar } from './avatar.tsx';
 import type { LoadPhoto } from './avatar.tsx';
 import type { Generations } from './settings-menu.tsx';
-import { CARD_SIZES, LONG_NAME } from './theme.ts';
+import { CARD_SIZES, nameClass } from './theme.ts';
 import type { Theme } from './theme.ts';
 import { Surroundings, TreeLines } from './tree-lines.tsx';
 
@@ -106,13 +106,12 @@ export function FocusView({ tree, focusId, generations: { up, down }, onFocus, l
                 class={`card ${card.isFocus ? 'card-focus' : ''} ${person.lifeStatus === 'deceased' ? 'card-deceased' : ''} branch-${branches.of(card.personId)}`}
                 style={{ left: `${card.x}px`, top: `${card.y}px`, width: `${size.width}px`, height: `${size.height}px` }}
                 aria-current={card.isFocus ? 'true' : undefined}
-                title={card.repeated ? `${person.displayName} appears more than once here` : person.displayName}
+                title={card.repeated ? `${describePerson(person)} (appears more than once here)` : describePerson(person)}
                 onClick={() => openCard(card.personId)}
               >
                 <Avatar person={person} loadPhoto={loadPhoto} />
                 <span class="card-text">
-                  <strong class={person.displayName.length > LONG_NAME ? 'name-long' : undefined}>{person.displayName}{card.repeated && ' ⧉'}</strong>
-                  <small>{formatLifespan(person)}</small>
+                  <strong class={nameClass(person.displayName)}>{person.displayName}{card.repeated && ' ⧉'}</strong>
                   {!card.isFocus && <em>{relations.get(card.personId)}</em>}
                 </span>
               </button>

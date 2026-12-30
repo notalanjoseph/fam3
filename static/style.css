@@ -148,7 +148,9 @@ label.setting { min-height: 2.5rem; cursor: pointer; }
 .card-deceased .avatar { background: var(--muted); }
 .card-text { display: grid; min-width: 0; font-size: 0.85rem; line-height: 1.4; }
 .card-text > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.card-text small, .card-text em { font-size: 0.75rem; }
+.card-text strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; font-size: 0.95rem; line-height: 1.2; }
+.card-text .name-wide, .card-text .name-long { font-size: 0.83rem; }
+.card-text em { font-size: 0.75rem; }
 .card-text em { color: var(--accent); font-style: normal; }
 .avatar { flex: none; display: grid; place-content: center; width: 2.2rem; height: 2.2rem; border-radius: 50%; overflow: hidden; background: var(--accent); color: var(--on-accent); font-size: 0.8rem; font-weight: 600; }
 

@@ -11,8 +11,12 @@ export const THEMES: { value: Theme; label: string }[] = [
 
 export const CARD_SIZES: Record<Theme, CardSize> = { rococo: PORTRAIT_CARDS, light: WIDE_CARDS, dark: WIDE_CARDS };
 
-/** Names with more letters than this may not fit on one line of a portrait card. */
-export const LONG_NAME = 15;
+/** Names wrap between words, so only a long word or a very long name needs smaller letters to fit on a card. */
+export function nameClass(name: string): string | undefined {
+  const longestWord = Math.max(...name.split(/[\s-]+/).map((word) => word.length));
+  if (longestWord > 12 || name.length > 22) return 'name-long';
+  return longestWord > 10 ? 'name-wide' : undefined;
+}
 
 /** static/theme.js chooses the theme before the app starts, and must use the same storage key. */
 const THEME_KEY = 'fam3.theme';
