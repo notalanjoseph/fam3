@@ -14,7 +14,9 @@ import { Surroundings, TreeLines } from './tree-lines.tsx';
 const MIN_SCALE = 0.1;
 const MAX_SCALE = 2;
 const SMALLEST_READABLE_SCALE = 0.5;
-const STEP = 1.25;
+/** How many pixels of scrolling change the scale by a factor of e. Pinching sends much smaller amounts than a wheel. */
+const WHEEL_PIXELS = 500;
+const PINCH_PIXELS = 300;
 /** Below this scale, fine ornament is too small to see and only slows the drawing. */
 const DETAIL_SCALE = 0.45;
 /** Moving the mouse further than this while pressed is a drag, not a click. */
@@ -65,12 +67,20 @@ export function FullView({ tree, focusId, collapsed, onCollapse, onOpen, loadPho
     };
   };
 
-  const zoomTo = (next: number, screenX?: number, screenY?: number) => {
+  /** The scale at which everyone fits on screen. The wheel listeners outlive a layout, so they read the latest one here. */
+  const layoutNow = useRef(layout);
+  layoutNow.current = layout;
+  const fitScale = () => {
+    const view = scroller.current;
+    const { width, height } = layoutNow.current;
+    if (!view || width === 0) return 1;
+    return Math.min(1, view.clientWidth / width, view.clientHeight / height);
+  };
+
+  const zoomTo = (next: number, atX: number, atY: number) => {
     const view = scroller.current;
     if (!view) return;
-    const limited = Math.min(MAX_SCALE, Math.max(MIN_SCALE, next));
-    const atX = screenX ?? view.clientWidth / 2;
-    const atY = screenY ?? view.clientHeight / 2;
+    const limited = Math.min(MAX_SCALE, Math.max(MIN_SCALE, fitScale(), next));
     // Several zoom events can arrive before the next drawing, so they share one anchor.
     anchor.current ??= {
       x: (view.scrollLeft + atX) / scaleNow.current,
@@ -80,11 +90,6 @@ export function FullView({ tree, focusId, collapsed, onCollapse, onOpen, loadPho
     };
     scaleNow.current = limited;
     setScale(limited);
-  };
-  const fitScale = () => {
-    const view = scroller.current;
-    if (!view || layout.width === 0) return 1;
-    return Math.min(1, view.clientWidth / layout.width, view.clientHeight / layout.height);
   };
 
   useLayoutEffect(() => {
@@ -136,12 +141,14 @@ export function FullView({ tree, focusId, collapsed, onCollapse, onOpen, loadPho
       return [clientX - box.left, clientY - box.top] as const;
     };
 
-    // Trackpad pinches arrive as wheel events with the control key set.
+    // As on a map, the wheel zooms and dragging moves. Sideways scrolling still scrolls.
     const onWheel = (event: WheelEvent) => {
-      if (!event.ctrlKey && !event.metaKey) return;
+      if (event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
       event.preventDefault();
+      // Trackpad pinches arrive as wheel events with the control key set.
+      const reach = event.ctrlKey ? PINCH_PIXELS : WHEEL_PIXELS;
       const pixels = event.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? event.deltaY : event.deltaY * 30;
-      zoomTo(scaleNow.current * Math.exp(-pixels / 300), ...place(event.clientX, event.clientY));
+      zoomTo(scaleNow.current * Math.exp(-pixels / reach), ...place(event.clientX, event.clientY));
     };
 
     let pinch: { distance: number; scale: number } | undefined;
@@ -255,12 +262,6 @@ export function FullView({ tree, focusId, collapsed, onCollapse, onOpen, loadPho
         </div>
       </div>
       <div class="tree-tools">
-        <div class="stepper" role="group" aria-label="Zoom">
-          <button type="button" aria-label="Zoom out" disabled={scale <= MIN_SCALE} onClick={() => zoomTo(scale / STEP)}>−</button>
-          <span>{Math.round(scale * 100)}%</span>
-          <button type="button" aria-label="Zoom in" disabled={scale >= MAX_SCALE} onClick={() => zoomTo(scale * STEP)}>+</button>
-          <button type="button" onClick={() => zoomTo(fitScale())}>Fit</button>
-        </div>
         {collapsed.size > 0 && <button type="button" onClick={() => onCollapse(new Set())}>Show everyone</button>}
         <Legend theme={theme} branches={branches} />
       </div>
