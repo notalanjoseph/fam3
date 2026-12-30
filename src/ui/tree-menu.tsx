@@ -12,7 +12,7 @@ interface NameFormProps {
   onCancel: () => void;
 }
 
-/** A name to type, with a save button beside it. Escape cancels. */
+/** A name to type, with a tick beside it to confirm. Escape cancels, and so does confirming without a change. */
 function NameForm({ label, initial = '', onSubmit, onCancel }: NameFormProps) {
   const [name, setName] = useState(initial);
   const [problem, setProblem] = useState<string>();
@@ -21,7 +21,8 @@ function NameForm({ label, initial = '', onSubmit, onCancel }: NameFormProps) {
   useEffect(() => input.current?.select(), []);
   const submit = async (event: Event) => {
     event.preventDefault();
-    setProblem(await onSubmit(name));
+    if (name.trim() === initial) onCancel();
+    else setProblem(await onSubmit(name));
   };
   return (
     <form
@@ -34,7 +35,7 @@ function NameForm({ label, initial = '', onSubmit, onCancel }: NameFormProps) {
         onCancel();
       }}
     >
-      <input ref={input} type="text" required autocomplete="off" aria-label={label} placeholder={label} value={name} onInput={(event) => setName(event.currentTarget.value)} />
+      <input ref={input} type="text" autocomplete="off" aria-label={label} placeholder={label} value={name} onInput={(event) => setName(event.currentTarget.value)} />
       <button class="icon" title="Save name" aria-label="Save name"><Icon name="confirm" /></button>
       {problem && <p class="error" role="alert">{problem}</p>}
     </form>
@@ -47,25 +48,7 @@ export function TreeChooser({ session, onDone }: { session: Session; onDone: () 
   const { path, trees, saving } = session.state;
   return (
     <section class="trees">
-      <div class="setting">
-        <h3>Family tree</h3>
-        <button type="button" class="icon" title="Add a tree" aria-label="Add a tree" aria-expanded={form === 'add'} onClick={() => setForm(form === 'add' ? undefined : 'add')}>
-          <Icon name="add" />
-        </button>
-      </div>
-      {form === 'add' && (
-        <NameForm
-          label="Name of the new tree"
-          onCancel={() => setForm(undefined)}
-          onSubmit={(name) => {
-            const problem = session.createTree(name);
-            if (problem !== undefined) return problem;
-            setForm(undefined);
-            onDone();
-            return undefined;
-          }}
-        />
-      )}
+      <h3>Family tree</h3>
       <ul>
         {trees.map((tree) =>
           tree === path && form === 'rename' ? (
@@ -105,6 +88,25 @@ export function TreeChooser({ session, onDone }: { session: Session; onDone: () 
           ),
         )}
       </ul>
+      {form === 'add' ? (
+        <div class="new-tree">
+          <NameForm
+            label="Name of the new tree"
+            onCancel={() => setForm(undefined)}
+            onSubmit={(name) => {
+              const problem = session.createTree(name);
+              if (problem !== undefined) return problem;
+              setForm(undefined);
+              onDone();
+              return undefined;
+            }}
+          />
+        </div>
+      ) : (
+        <button type="button" class="icon" title="Add a tree" aria-label="Add a tree" onClick={() => setForm('add')}>
+          <Icon name="add" />
+        </button>
+      )}
     </section>
   );
 }
