@@ -198,7 +198,10 @@ details[open] > .guarded { margin-top: 0.6rem; }
   .toolbar > .row button { padding: 0.45rem 0.42rem; font-size: 0.84rem; white-space: nowrap; }
   .workspace { display: block; }
   .tree { height: 58dvh; }
-  .workspace-full .tree { height: 80dvh; }
+  /* The full tree has nothing below it, so it fills the rest of the screen. */
+  .app:has(> .workspace-full) { height: 100dvh; }
+  .workspace-full { display: grid; min-height: 14rem; }
+  .workspace-full .tree { height: auto; }
   .panel { border-left: 0; border-top: 1px solid var(--border); }
 }
 
