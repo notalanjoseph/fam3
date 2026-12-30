@@ -11,6 +11,7 @@ import { MAIN_TREE, treeName } from '../storage/tree-files.ts';
 import { SelectField } from './fields.tsx';
 import { FocusView } from './focus-view.tsx';
 import { FullView } from './full-view.tsx';
+import { Loading } from './loading.tsx';
 import { enableOffline } from './offline.ts';
 import { GENDER_OPTIONS } from './options.ts';
 import { PersonPanel } from './person-panel.tsx';
@@ -176,6 +177,11 @@ export function App({ session }: { session: Session }) {
   }, [session]);
 
   const { phase, tree, problem, conflict } = session.state;
+  // The tree greets a new visitor, but does not hold up someone who has just disconnected.
+  const [isGrown, setIsGrown] = useState(false);
+  useEffect(() => {
+    if (phase === 'ready' || phase === 'failed') setIsGrown(true);
+  }, [phase]);
   const visibleTree = useMemo(() => (showPrivate ? tree : redactTree(tree)), [tree, showPrivate]);
   // The first person stands in when nobody is marked as the starting person.
   const branches = useMemo(
@@ -183,15 +189,8 @@ export function App({ session }: { session: Session }) {
     [visibleTree],
   );
   const loadPhoto = (path: string) => session.photoUrl(path);
+  if (phase === 'loading' || (phase === 'setup' && !isGrown)) return <Loading onGrown={() => setIsGrown(true)} />;
   if (phase === 'setup') return <Setup session={session} />;
-  if (phase === 'loading') {
-    return (
-      <main class="loading">
-        <img src="loading-tree.svg" alt="" width="760" height="750" />
-        <p role="status">Loading…</p>
-      </main>
-    );
-  }
   if (phase === 'failed') {
     return (
       <main class="centred">

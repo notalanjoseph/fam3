@@ -163,10 +163,12 @@ details[open] > .guarded { margin-top: 0.6rem; }
 }
 
 .loading { min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 1rem; padding: 1rem; color: var(--muted); }
-.loading img { width: min(38rem, 88vw, 76dvh); height: auto; animation: tree-growth 1.1s ease-out; }
+.loading img { width: min(38rem, 88vw, 76dvh); height: auto; }
+.loading img:not(.growing) { opacity: 0; }
+.loading .growing { animation: tree-growth 1.1s ease-out; }
 /* The tree spreads up and down from the ground, which is two thirds of the way down the picture. */
 @keyframes tree-growth {
   from { opacity: 0; clip-path: circle(12% at 50% 66%); }
   to { opacity: 1; clip-path: circle(100% at 50% 66%); }
 }
-@media (prefers-reduced-motion: reduce) { .loading img { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .loading .growing { animation: none; } }
