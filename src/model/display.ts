@@ -31,7 +31,7 @@ export function formatLifespan({ birth, death, lifeStatus }: Person): string {
   return born ? `born ${born}` : '';
 }
 
-function compareNames(a: Person, b: Person): number {
+export function compareNames(a: Person, b: Person): number {
   return a.displayName.localeCompare(b.displayName) || (a.id < b.id ? -1 : 1);
 }
 

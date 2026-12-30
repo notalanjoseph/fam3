@@ -246,6 +246,21 @@ describe('focused view layout', () => {
     }
   });
 
+  it('keeps people in the same order whoever is open', () => {
+    const { tree } = new TreeBuilder()
+      .people('Ann Tom Kid1 Kid2 Kid3 Zed Amy').parents('Kid1', 'Ann Tom').parents('Kid2', 'Ann Tom').parents('Kid3', 'Ann Tom')
+      .parents('Zed', 'Tom').parents('Zed', 'Amy', 'step').couple('Ann', 'Tom', { end: { reason: 'divorce' } }).couple('Tom', 'Amy');
+    const orderOf = (focus: string, ...ids: string[]) =>
+      layoutFocus(indexTree(tree), focus, 1, 1).cards.filter(({ personId }) => ids.includes(personId))
+        .sort((a, b) => a.x - b.x).map(({ personId }) => personId);
+    for (const focus of ['Kid1', 'Ann', 'Tom']) assert.deepEqual(orderOf(focus, 'Ann', 'Tom'), ['Ann', 'Tom'], focus);
+    // A step-parent stands after a birth parent, whatever their names.
+    for (const focus of ['Zed', 'Amy', 'Tom']) assert.deepEqual(orderOf(focus, 'Amy', 'Tom'), ['Tom', 'Amy'], focus);
+    for (const focus of ['Kid1', 'Kid2', 'Kid3', 'Ann']) {
+      assert.deepEqual(orderOf(focus, 'Kid1', 'Kid2', 'Kid3'), ['Kid1', 'Kid2', 'Kid3'], focus);
+    }
+  });
+
   it('keeps the lines of two marriages apart', () => {
     const { cards, lines } = layoutFocus(index, 'Me', 0, 1);
     const cardOf = (id: string) => cards.find((card) => card.personId === id)!;

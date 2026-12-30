@@ -1,4 +1,4 @@
-import { compareByBirth } from '../model/display.ts';
+import { compareByBirth, compareNames } from '../model/display.ts';
 import { isFormer, isLineage, otherPartner } from '../model/tree-index.ts';
 import type { TreeIndex } from '../model/tree-index.ts';
 import { drawCouples, drawFamilies, gapBelow, groupFamilies, WIDE_CARDS } from './family-lines.ts';
@@ -54,7 +54,26 @@ function grow(
   return { person, branches, width: Math.max(slot, width) };
 }
 
-/** Places one person among nearby generations. Siblings go to their left and partners to their right. */
+/** The order of two parents of one child, from left to right. */
+function compareParents(a: { person: Person; link: ParentLink }, b: { person: Person; link: ParentLink }): number {
+  return PARENT_TYPES.indexOf(a.link.type) - PARENT_TYPES.indexOf(b.link.type) || compareNames(a.person, b.person);
+}
+
+/**
+ * The order of two partners, from left to right. It matches how they stand as parents above
+ * their children, so that opening either of them does not make them swap sides.
+ */
+function comparePartners(index: TreeIndex, first: Person, second: Person): number {
+  const children = index.childLinksOf(first.id).map(({ childId }) => index.people.get(childId)!).sort(compareByBirth);
+  for (const child of children) {
+    const links = index.parentLinksOf(child.id);
+    const [a, b] = [first, second].map((person) => links.find(({ parentId }) => parentId === person.id));
+    if (a && b) return compareParents({ person: first, link: a }, { person: second, link: b });
+  }
+  return compareNames(first, second);
+}
+
+/** Places one person among nearby generations, with their partners beside them and siblings in order of birth. */
 export function layoutFocus(index: TreeIndex, focusId: string, up: number, down: number, size: CardSize = WIDE_CARDS): FocusLayout {
   const slot = size.width + GAP;
   const focus = index.people.get(focusId);
@@ -79,11 +98,7 @@ export function layoutFocus(index: TreeIndex, focusId: string, up: number, down:
     index
       .parentLinksOf(id)
       .map((link) => ({ person: personOf(link.parentId), link }))
-      .sort(
-        (a, b) =>
-          PARENT_TYPES.indexOf(a.link.type) - PARENT_TYPES.indexOf(b.link.type) ||
-          a.person.displayName.localeCompare(b.person.displayName),
-      );
+      .sort(compareParents);
   const childrenOf = (id: string) =>
     index
       .childLinksOf(id)
@@ -120,10 +135,14 @@ export function layoutFocus(index: TreeIndex, focusId: string, up: number, down:
       .filter((link) => isLineage(link.type) && link.parentId !== focusId)
       .map((link) => link.parentId),
   ]);
+  const partners = [...partnerIds].map(personOf);
+  const leftPartners = partners.filter((partner) => comparePartners(index, partner, focus) < 0);
+  const rightPartners = partners.filter((partner) => !leftPartners.includes(partner));
   const focusSpot = addSpot('focus', focusId, 0, 0);
   const parentSpots = place(grow(index, focus, up, slot, parentsOf), focusSpot, 0, -1);
   // With one partner, the children hang below the middle of the couple.
-  const childSpots = place(grow(index, focus, down, slot, childrenOf), focusSpot, partnerIds.size === 1 ? slot / 2 : 0, 1);
+  const middle = partners.length === 1 ? (rightPartners.length - leftPartners.length) * (slot / 2) : 0;
+  const childSpots = place(grow(index, focus, down, slot, childrenOf), focusSpot, middle, 1);
 
   // Sharing only a step-parent or guardian does not make someone a sibling here.
   const siblingIds = new Set(
@@ -138,16 +157,24 @@ export function layoutFocus(index: TreeIndex, focusId: string, up: number, down:
     const link = index.parentLinksOf(child.personId).find(({ parentId }) => parentId === parent.personId);
     if (link) links.push({ parent, child, type: link.type });
   };
-  const siblings = [...siblingIds].map(personOf).sort(compareByBirth).reverse();
-  siblings.forEach((sibling, position) => {
-    const spot = addSpot(`sibling:${sibling.id}`, sibling.id, -slot * (position + 1), 0);
-    for (const parent of parentSpots) joinTo(parent, spot);
-  });
-  [...partnerIds].forEach((partnerId, position) => {
-    const spot = addSpot(`partner:${partnerId}`, partnerId, slot * (position + 1), 0);
-    joinPartners(focusSpot, spot);
-    for (const child of childSpots) joinTo(spot, child);
-  });
+  const placeBeside = (relatives: Person[], side: 1 | -1, isPartner: boolean, skip: number) => {
+    relatives.forEach((person, position) => {
+      const key = `${isPartner ? 'partner' : 'sibling'}:${person.id}`;
+      const spot = addSpot(key, person.id, side * slot * (skip + position + 1), 0);
+      if (!isPartner) for (const parent of parentSpots) joinTo(parent, spot);
+      else {
+        joinPartners(focusSpot, spot);
+        for (const child of childSpots) joinTo(spot, child);
+      }
+    });
+  };
+  // Partners stand next to the focus. Older siblings are to the left of them all, and younger ones to the right.
+  const siblings = [...siblingIds].map(personOf).sort(compareByBirth);
+  const older = siblings.filter((sibling) => compareByBirth(sibling, focus) < 0);
+  placeBeside(leftPartners, -1, true, 0);
+  placeBeside(rightPartners, 1, true, 0);
+  placeBeside(older.reverse(), -1, false, leftPartners.length);
+  placeBeside(siblings.filter((sibling) => !older.includes(sibling)), 1, false, rightPartners.length);
 
   const left = Math.min(...spots.map((spot) => spot.x)) - size.width / 2 - PADDING;
   for (const spot of spots) spot.x -= left;
