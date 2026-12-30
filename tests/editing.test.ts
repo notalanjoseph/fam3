@@ -261,6 +261,15 @@ describe('focused view layout', () => {
     }
   });
 
+  it('leaves parents and siblings in place when another sibling is opened', () => {
+    const { tree } = new TreeBuilder().people('Ann Tom Kid1 Kid2 Kid3')
+      .parents('Kid1', 'Ann Tom').parents('Kid2', 'Ann Tom').parents('Kid3', 'Ann Tom').couple('Ann', 'Tom');
+    const positions = (focus: string) =>
+      Object.fromEntries(layoutFocus(indexTree(tree), focus, 1, 1).cards.map(({ personId, x, y }) => [personId, [x, y]]));
+    assert.deepEqual(positions('Kid1'), positions('Kid2'));
+    assert.deepEqual(positions('Kid3'), positions('Kid2'));
+  });
+
   it('keeps the lines of two marriages apart', () => {
     const { cards, lines } = layoutFocus(index, 'Me', 0, 1);
     const cardOf = (id: string) => cards.find((card) => card.personId === id)!;

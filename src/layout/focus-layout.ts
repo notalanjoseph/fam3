@@ -8,6 +8,8 @@ import type { ParentLink, Person } from '../model/types.ts';
 
 const GAP = 20;
 const PADDING = 24;
+/** With many siblings, parents stay within this many places of the open person, to remain in view. */
+const FURTHEST_PARENTS = 2;
 
 export interface Card {
   key: string;
@@ -139,11 +141,6 @@ export function layoutFocus(index: TreeIndex, focusId: string, up: number, down:
   const leftPartners = partners.filter((partner) => comparePartners(index, partner, focus) < 0);
   const rightPartners = partners.filter((partner) => !leftPartners.includes(partner));
   const focusSpot = addSpot('focus', focusId, 0, 0);
-  const parentSpots = place(grow(index, focus, up, slot, parentsOf), focusSpot, 0, -1);
-  // With one partner, the children hang below the middle of the couple.
-  const middle = partners.length === 1 ? (rightPartners.length - leftPartners.length) * (slot / 2) : 0;
-  const childSpots = place(grow(index, focus, down, slot, childrenOf), focusSpot, middle, 1);
-
   // Sharing only a step-parent or guardian does not make someone a sibling here.
   const siblingIds = new Set(
     index
@@ -153,6 +150,18 @@ export function layoutFocus(index: TreeIndex, focusId: string, up: number, down:
       .filter((link) => isLineage(link.type) && link.childId !== focusId)
       .map((link) => link.childId),
   );
+  const siblings = [...siblingIds].map(personOf).sort(compareByBirth);
+  const older = siblings.filter((sibling) => compareByBirth(sibling, focus) < 0);
+  const younger = siblings.filter((sibling) => !older.includes(sibling));
+  // Parents stand over the middle of their children, so they stay put when another sibling is opened.
+  const leftmost = older.length === 0 ? 0 : -(leftPartners.length + older.length);
+  const rightmost = younger.length === 0 ? 0 : rightPartners.length + younger.length;
+  const overSiblings = Math.max(-FURTHEST_PARENTS, Math.min(FURTHEST_PARENTS, (leftmost + rightmost) / 2)) * slot;
+  const parentSpots = place(grow(index, focus, up, slot, parentsOf), focusSpot, overSiblings, -1);
+  // With one partner, the children hang below the middle of the couple.
+  const middle = partners.length === 1 ? (rightPartners.length - leftPartners.length) * (slot / 2) : 0;
+  const childSpots = place(grow(index, focus, down, slot, childrenOf), focusSpot, middle, 1);
+
   const joinTo = (parent: PlacedSpot, child: PlacedSpot) => {
     const link = index.parentLinksOf(child.personId).find(({ parentId }) => parentId === parent.personId);
     if (link) links.push({ parent, child, type: link.type });
@@ -169,12 +178,10 @@ export function layoutFocus(index: TreeIndex, focusId: string, up: number, down:
     });
   };
   // Partners stand next to the focus. Older siblings are to the left of them all, and younger ones to the right.
-  const siblings = [...siblingIds].map(personOf).sort(compareByBirth);
-  const older = siblings.filter((sibling) => compareByBirth(sibling, focus) < 0);
   placeBeside(leftPartners, -1, true, 0);
   placeBeside(rightPartners, 1, true, 0);
-  placeBeside(older.reverse(), -1, false, leftPartners.length);
-  placeBeside(siblings.filter((sibling) => !older.includes(sibling)), 1, false, rightPartners.length);
+  placeBeside(older.toReversed(), -1, false, leftPartners.length);
+  placeBeside(younger, 1, false, rightPartners.length);
 
   const left = Math.min(...spots.map((spot) => spot.x)) - size.width / 2 - PADDING;
   for (const spot of spots) spot.x -= left;
