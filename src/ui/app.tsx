@@ -11,6 +11,7 @@ import { MAIN_TREE, treeName } from '../storage/tree-files.ts';
 import { SelectField } from './fields.tsx';
 import { FocusView } from './focus-view.tsx';
 import { FullView } from './full-view.tsx';
+import { Icon } from './icons.tsx';
 import { Loading } from './loading.tsx';
 import { enableOffline } from './offline.ts';
 import { GENDER_OPTIONS } from './options.ts';
@@ -92,6 +93,16 @@ function Conflict({ session }: { session: Session }) {
   );
 }
 
+function confirmLogOut(session: Session): void {
+  const { path, trees, unsaved } = session.state;
+  const unsavedTrees = trees.filter((tree) => (tree === path && unsaved) || session.hasDraft(tree)).map(treeName);
+  const message =
+    unsavedTrees.length > 0
+      ? `You have changes that are not saved yet in: ${unsavedTrees.join(', ')}.\n\nIf you log out now, those changes will be lost. To keep them, choose Cancel and then Save.\n\nLog out anyway?`
+      : 'Log out of your family tree?\n\nEverything is saved, and nothing will be deleted. You will need your access token to open it here again.';
+  if (confirm(message)) session.disconnect();
+}
+
 interface ToolbarProps extends SettingsMenuProps {
   visibleTree: FamilyTree;
   isFullTree: boolean;
@@ -117,7 +128,12 @@ function Toolbar({ visibleTree, isFullTree, personId, ...settings }: ToolbarProp
           {saving ? 'Saving…' : unsaved ? 'Save' : 'Saved'}
         </button>
       </div>
-      <SettingsMenu {...settings} />
+      <div class="device">
+        <SettingsMenu {...settings} />
+        <button type="button" class="icon" title="Log out" aria-label="Log out" onClick={() => confirmLogOut(session)}>
+          <Icon name="leave" />
+        </button>
+      </div>
       <span class="visually-hidden" role="status">{unsaved ? 'Unsaved changes' : 'All changes saved'}</span>
     </header>
   );
@@ -167,7 +183,7 @@ export function App({ session }: { session: Session }) {
   useEffect(() => {
     document.title = phase === 'ready' && path !== MAIN_TREE ? `${treeName(path)} - Family tree` : 'Family tree';
   }, [phase, path]);
-  // The tree greets a new visitor, but does not hold up someone who has just disconnected.
+  // The tree greets a new visitor, but does not hold up someone who has just logged out.
   const [isGrown, setIsGrown] = useState(false);
   useEffect(() => {
     if (phase === 'ready' || phase === 'failed') setIsGrown(true);
@@ -193,7 +209,7 @@ export function App({ session }: { session: Session }) {
             <TreeMenu session={session} />
             <button
               type="button"
-              onClick={() => confirm('Remove the token and all unsaved drafts from this device?') && session.disconnect()}
+              onClick={() => confirmLogOut(session)}
             >
               Use a different token
             </button>

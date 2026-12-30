@@ -1,6 +1,6 @@
 import type { Session } from '../storage/session.ts';
 import { Dropdown } from './dropdown.tsx';
-import { Gear, Icon } from './icons.tsx';
+import { Gear } from './icons.tsx';
 import { THEMES } from './theme.ts';
 import type { Theme } from './theme.ts';
 import { TreeChooser } from './tree-menu.tsx';
@@ -39,11 +39,6 @@ export interface SettingsMenuProps {
 }
 
 export function SettingsMenu({ session, generations, onGenerations, theme, onTheme, showPrivate, onShowPrivate }: SettingsMenuProps) {
-  const disconnect = () => {
-    const { unsaved, trees } = session.state;
-    const warning = unsaved || trees.some((path) => session.hasDraft(path)) ? 'Unsaved changes in every tree will be lost. ' : '';
-    if (confirm(`${warning}Remove the token from this device? The data repo is not affected.`)) session.disconnect();
-  };
   return (
     <Dropdown class="settings" title="Settings" button={<><Gear /><span class="visually-hidden">Settings</span></>}>
       {(close) => (
@@ -66,15 +61,10 @@ export function SettingsMenu({ session, generations, onGenerations, theme, onThe
                 {THEMES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
               </select>
             </div>
-            <div class="setting">
-              <label class="check">
-                <input type="checkbox" checked={showPrivate} onChange={(event) => onShowPrivate(event.currentTarget.checked)} />
-                Show private
-              </label>
-              <button type="button" class="icon" title="Disconnect this device" aria-label="Disconnect" onClick={disconnect}>
-                <Icon name="leave" />
-              </button>
-            </div>
+            <label class="setting">
+              Show private
+              <input type="checkbox" role="switch" class="switch" checked={showPrivate} onChange={(event) => onShowPrivate(event.currentTarget.checked)} />
+            </label>
           </section>
         </>
       )}
