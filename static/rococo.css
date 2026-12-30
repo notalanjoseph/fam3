@@ -107,6 +107,8 @@
   @media (max-width: 800px) {
     /* Phones have little room, so the border is half as wide there, and the full tree goes without. */
     .tree { --band: 10px; }
+    /* The portrait is taller here, and its frame reaches beyond it. */
+    .workspace { --peek: calc(1rem + 0.75 * 102px); }
     .corner { width: 31px; height: 31px; }
     .workspace-full .tree { --band: 0px; }
     .workspace-full :is(.band, .corner) { display: none; }

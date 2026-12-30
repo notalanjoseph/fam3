@@ -208,7 +208,8 @@ details[open] > .guarded { margin-top: 0.6rem; }
 .panel footer { padding-top: 0.9rem; border-top: 1px solid var(--border); }
 
 @media (max-width: 800px) {
-  .app { height: auto; min-height: 100dvh; }
+  /* The small height does not change when the browser hides its address bar, so the tree stays still while scrolling. */
+  .app { height: 100svh; }
   /* Everything fits in one row. An open search box takes all of it. */
   .toolbar { flex-wrap: nowrap; gap: 0.4rem; padding: 0.6rem 0.75rem; }
   .search { flex: none; max-width: none; }
@@ -220,7 +221,9 @@ details[open] > .guarded { margin-top: 0.6rem; }
   .edits button, .show-everyone { min-height: 2.5rem; padding: 0.3rem 0.45rem; font-size: 0.84rem; white-space: nowrap; }
   .toolbar-full .step, .toolbar-saved .edits .primary { display: none; }
   .workspace { display: block; }
-  .tree { height: 58dvh; }
+  /* The details start at the bottom of the screen, with three quarters of the portrait showing. */
+  .tree { height: calc(100% - var(--peek)); min-height: 12rem; }
+  .workspace { --peek: calc(1rem + 0.75 * 4.5rem); }
   /* The full tree has nothing below it, so it fills the rest of the screen. */
   .app:has(> .workspace-full) { height: 100dvh; }
   .workspace-full { display: grid; min-height: 14rem; }
