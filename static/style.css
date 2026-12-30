@@ -15,6 +15,12 @@
   font: 16px/1.45 system-ui, sans-serif;
 }
 
+[data-theme='light'] { color-scheme: light; }
+[data-theme='dark'] { color-scheme: dark; }
+/* Without these, Firefox colours scrollbars by the device's setting instead of the chosen theme. */
+[data-theme='light'] * { scrollbar-color: #8a9491 #ffffff; }
+[data-theme='dark'] * { scrollbar-color: #5c6663 #1f2523; }
+
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); }
 h1, h2, h3, p { margin: 0; }

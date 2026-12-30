@@ -3,7 +3,12 @@
 let saved;
 try {
   saved = localStorage.getItem('fam3.theme');
+  // Classic was the earlier name for light and dark together, chosen by the device.
+  if (saved === 'classic') {
+    saved = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    localStorage.setItem('fam3.theme', saved);
+  }
 } catch {
   // Without storage, the default theme is used.
 }
-document.documentElement.dataset.theme = saved === 'classic' ? 'classic' : 'rococo';
+document.documentElement.dataset.theme = saved === 'light' || saved === 'dark' ? saved : 'rococo';

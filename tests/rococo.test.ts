@@ -50,7 +50,7 @@ describe('theme colours', () => {
     check(theme, ['vine', ...LINES], ['bg', 'surface'], 3);
   });
 
-  it('keeps Classic readable in light and dark', async () => {
+  it('keeps Light and Dark readable', async () => {
     const css = await read('style.css');
     for (const isDark of [false, true]) {
       const theme = colours(css, ':root {', isDark);

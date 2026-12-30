@@ -27,7 +27,7 @@ pnpm start   # build, then open http://localhost:4173
 - **Photos:** shrunk to 640 pixels, stripped of hidden details such as location, and saved in the same commit as the tree. Replaced photos stay in the data repo.
 - **Private fields:** hidden behind a "show private" switch. This is visual only, since the values are readable in the data repo.
 - **Offline:** the published app and the last loaded tree open without a connection. Photos seen before are kept too. Saving needs a connection.
-- **Themes:** Rococo (the default, light only) and Classic (light or dark). The choice is kept on the device. A theme has its own colours, card size and line drawing, listed in `src/ui/theme.ts`.
+- **Themes:** Rococo (the default), Light and Dark. The choice is kept on the device. A theme has its own colours, card size and line drawing, listed in `src/ui/theme.ts`.
 - **Branch colours:** in Rococo, colours show the starting person's own family, each parent's side and the partner's family. The Key names them.
 - **Dependencies:** Preact is the only planned runtime package. TypeScript and the Node types are used for development only.
 - **Sample data:** always fictional.
