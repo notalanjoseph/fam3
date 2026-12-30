@@ -78,6 +78,7 @@ details[open] > :not(summary) { margin-top: 0.6rem; }
 .search input { height: 100%; padding-left: 2.4rem; }
 .search .picker > svg { position: absolute; left: 0.75rem; top: 50%; translate: 0 -50%; color: var(--muted); pointer-events: none; }
 .search > .icon { display: none; }
+.toolbar > .edits { margin-left: auto; }
 .dropdown { position: relative; }
 .dropdown > summary { padding: 0.45rem 0.7rem; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
 .dropdown > summary:hover { border-color: var(--accent); }
@@ -132,13 +133,16 @@ label.setting { min-height: 2.5rem; cursor: pointer; }
 .tree-scroll { height: 100%; overflow: auto; display: grid; }
 .canvas { position: relative; margin: auto; }
 .canvas svg { position: absolute; inset: 0; }
+.view-switch { position: absolute; z-index: 3; right: 1.4rem; bottom: 1.4rem; min-width: 2.75rem; min-height: 2.75rem; box-shadow: 0 2px 8px rgb(0 0 0 / 0.2); }
 .tree-tools { position: absolute; left: 0.8rem; bottom: 0.8rem; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: end; font-size: 0.9rem; }
 .stepper { display: flex; gap: 0.5rem; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 0.25rem 0.4rem; }
 .stepper button { padding: 0 0.6rem; }
 .legend ul { display: grid; gap: 0.3rem; }
 .legend li { display: flex; gap: 0.5rem; align-items: center; }
+/* As wide as the line samples, so that the words line up. */
+.legend li > svg[viewBox] { margin-inline: 8px; }
 
-.tree-full { cursor: grab; user-select: none; touch-action: pan-x pan-y; }
+.tree-full { padding-bottom: 4.75rem; cursor: grab; user-select: none; touch-action: pan-x pan-y; }
 .tree-full:active { cursor: grabbing; }
 .scaled { position: absolute; inset: 0 auto auto 0; transform-origin: 0 0; }
 .card-place { position: absolute; }
@@ -207,8 +211,7 @@ details[open] > .guarded { margin-top: 0.6rem; }
   .toolbar-full .search:not(.search-open) > .icon:first-child, .toolbar-full .search-open > .icon:last-child { display: grid; }
   .toolbar-full .search:not(.search-open) > .picker { display: none; }
   .toolbar-full > .device { order: 2; }
-  .toolbar-full > [aria-label='View'] { margin-right: auto; }
-  .toolbar-full [aria-pressed='true'], .toolbar-full .log-out, .toolbar-full .edits > :not(.primary) { display: none; }
+  .toolbar-full .edits > :not(.primary) { display: none; }
   .toolbar-full.toolbar-saved > .edits { display: none; }
   .toolbar-full:has(.search-open) > :not(.search, .visually-hidden) { display: none; }
   .workspace { display: block; }

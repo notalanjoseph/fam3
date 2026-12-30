@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { layoutFull } from '../layout/full-layout.ts';
 import { describePerson } from '../model/display.ts';
@@ -30,6 +31,8 @@ interface FullViewProps {
   loadPhoto: LoadPhoto;
   theme: Theme;
   branches: Branches;
+  /** The button in the corner that opens the other view. */
+  viewSwitch: ComponentChildren;
 }
 
 /** A point of the drawing to hold still on screen while the scale changes. */
@@ -40,7 +43,7 @@ interface Anchor {
   screenY: number;
 }
 
-export function FullView({ tree, focusId, collapsed, onCollapse, onOpen, loadPhoto, theme, branches }: FullViewProps) {
+export function FullView({ tree, focusId, collapsed, onCollapse, onOpen, loadPhoto, theme, branches, viewSwitch }: FullViewProps) {
   const size = CARD_SIZES[theme];
   const scroller = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
@@ -73,7 +76,9 @@ export function FullView({ tree, focusId, collapsed, onCollapse, onOpen, loadPho
     const view = scroller.current;
     const { width, height } = layoutNow.current;
     if (!view || width === 0) return 1;
-    return Math.min(1, view.clientWidth / width, view.clientHeight / height);
+    // The space at the bottom is for the button in the corner.
+    const space = parseFloat(getComputedStyle(view).paddingBottom);
+    return Math.min(1, view.clientWidth / width, (view.clientHeight - space) / height);
   };
 
   const zoomTo = (next: number, atX: number, atY: number) => {
@@ -264,6 +269,7 @@ export function FullView({ tree, focusId, collapsed, onCollapse, onOpen, loadPho
           <button type="button" onClick={() => onCollapse(new Set())}>Show everyone</button>
         </div>
       )}
+      {viewSwitch}
     </section>
   );
 }

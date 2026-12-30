@@ -24,6 +24,7 @@ import type { Generations, SettingsMenuProps } from './settings-menu.tsx';
 import { Setup } from './setup.tsx';
 import { applyTheme, currentTheme } from './theme.ts';
 import { TreeMenu } from './tree-menu.tsx';
+import { ViewSwitch } from './view-switch.tsx';
 
 const HASH_PREFIX = '#person=';
 const FULL_TREE_HASH = '#tree';
@@ -120,12 +121,6 @@ function Toolbar({ visibleTree, isFullTree, personId, branches, ...settings }: T
   return (
     <header class={name.filter(Boolean).join(' ')}>
       <SearchBox tree={visibleTree} onPick={(person) => focusOn(person.id)} />
-      {personId !== undefined && (
-        <div class="row" role="group" aria-label="View">
-          <button type="button" aria-pressed={!isFullTree} onClick={() => focusOn(personId)}>One person</button>
-          <button type="button" aria-pressed={isFullTree} onClick={() => (location.hash = FULL_TREE_HASH)}>Full tree</button>
-        </div>
-      )}
       <div class="row edits">
         <button type="button" disabled={!canUndo} onClick={() => session.undo()}>Undo</button>
         <button type="button" disabled={!canRedo} onClick={() => session.redo()}>Redo</button>
@@ -136,7 +131,7 @@ function Toolbar({ visibleTree, isFullTree, personId, branches, ...settings }: T
       <div class="device">
         {personId !== undefined && <Legend theme={settings.theme} branches={branches} />}
         <SettingsMenu {...settings} />
-        <button type="button" class="icon log-out" title="Log out" aria-label="Log out" onClick={() => confirmLogOut(session)}>
+        <button type="button" class="icon" title="Log out" aria-label="Log out" onClick={() => confirmLogOut(session)}>
           <Icon name="leave" />
         </button>
       </div>
@@ -229,6 +224,13 @@ export function App({ session }: { session: Session }) {
     tree.people.find(({ id }) => id === addressId) ??
     tree.people.find(({ id }) => id === tree.startPersonId) ??
     tree.people[0];
+  const viewSwitch = person && (
+    <ViewSwitch
+      isFullTree={isFullTree}
+      name={visibleTree.people.find(({ id }) => id === person.id)?.displayName ?? ''}
+      onSwitch={() => (isFullTree ? focusOn(person.id) : (location.hash = FULL_TREE_HASH))}
+    />
+  );
   return (
     <div class="app">
       <Toolbar
@@ -269,12 +271,13 @@ export function App({ session }: { session: Session }) {
             loadPhoto={loadPhoto}
             theme={theme}
             branches={branches}
+            viewSwitch={viewSwitch}
           />
         </main>
       )}
       {person && !isFullTree && (
         <main class={`workspace branch-${branches.of(person.id)}`}>
-          <FocusView tree={visibleTree} focusId={person.id} generations={generations} onFocus={focusOn} loadPhoto={loadPhoto} theme={theme} branches={branches} />
+          <FocusView tree={visibleTree} focusId={person.id} generations={generations} onFocus={focusOn} loadPhoto={loadPhoto} theme={theme} branches={branches} viewSwitch={viewSwitch} />
           <PersonPanel
             key={person.id}
             tree={tree}

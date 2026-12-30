@@ -1,6 +1,7 @@
 import type { Line, LineStyle } from '../layout/family-lines.ts';
 import type { Branches } from '../model/branches.ts';
 import { Dropdown } from './dropdown.tsx';
+import { Icon } from './icons.tsx';
 import type { Theme } from './theme.ts';
 import { TreeLines } from './tree-lines.tsx';
 
@@ -33,7 +34,7 @@ function Sample({ style, theme }: { style: LineStyle; theme: Theme }) {
   );
 }
 
-/** Explains the line styles, and the colours of family branches when the theme uses them. */
+/** Explains the line styles, the full tree button, and the colours of family branches when the theme uses them. */
 export function Legend({ theme, branches }: { theme: Theme; branches: Branches }) {
   return (
     <Dropdown class="legend" title="Key" button={<><span class="question" aria-hidden="true">?</span><span class="visually-hidden">Key</span></>}>
@@ -54,6 +55,7 @@ export function Legend({ theme, branches }: { theme: Theme; branches: Branches }
                 {text}
               </li>
             ))}
+            <li><Icon name="expand" />Show the full tree</li>
           </ul>
         </>
       )}

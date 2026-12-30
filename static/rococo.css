@@ -48,6 +48,8 @@
   .tree-scroll { position: absolute; inset: var(--band); height: auto; scrollbar-width: thin; }
   .tree-tools { left: 68px; bottom: 28px; right: 68px; pointer-events: none; }
   .tree-tools > * { pointer-events: auto; }
+  /* Clear of the corner piece, which is about three times as wide as the border. */
+  .view-switch { right: max(0.9rem, calc(var(--band) * 2.5)); bottom: max(0.9rem, calc(var(--band) * 2.5)); }
   .stepper { border-color: var(--gold); }
   .surroundings { position: absolute; inset: 0; pointer-events: none; }
   .surroundings::before, .surroundings::after { content: ''; position: absolute; width: min(42%, 400px); aspect-ratio: 1; background: center / contain no-repeat; opacity: 0.36; }
