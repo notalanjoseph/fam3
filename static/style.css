@@ -129,7 +129,7 @@ label.setting { min-height: 2.5rem; cursor: pointer; }
 .results button { width: 100%; text-align: left; border-color: transparent; }
 .results .muted { padding: 0.45rem 0.7rem; }
 
-.workspace { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 24rem; }
+.workspace { flex: 1; min-height: 0; display: grid; grid-template-columns: 26.5rem minmax(0, 1fr); }
 .workspace-full { grid-template-columns: minmax(0, 1fr); }
 .tree { position: relative; min-height: 0; }
 .tree-scroll { height: 100%; overflow: auto; display: grid; }
@@ -186,8 +186,13 @@ details[open] > .guarded { margin-top: 0.6rem; }
 .line-partner { stroke: var(--accent); stroke-width: 4; }
 .line-former { stroke: var(--accent); stroke-width: 4; stroke-dasharray: 5 5; }
 
-.panel { position: relative; overflow-y: auto; display: flex; flex-direction: column; gap: 0.9rem; padding: 1rem; background: var(--surface); border-left: 1px solid var(--border); }
+.panel { position: relative; overflow-y: auto; display: flex; flex-direction: column; gap: 0.9rem; padding: 1rem; background: var(--surface); }
 .panel > * { flex: none; }
+/* On a computer, the details sit below the search box and are as wide as it is, whatever the width of the scrollbar. */
+@media (min-width: 801px) {
+  .panel { order: -1; overflow-x: hidden; padding-right: 0; border-right: 1px solid var(--border); }
+  .panel > * { width: 24rem; }
+}
 .add { display: grid; gap: 0.6rem; }
 .add-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.4rem; }
 .add-grid button { padding: 0.45rem 0.2rem; font-size: 0.9rem; }
@@ -217,7 +222,7 @@ details[open] > .guarded { margin-top: 0.6rem; }
   .app:has(> .workspace-full) { height: 100dvh; }
   .workspace-full { display: grid; min-height: 14rem; }
   .workspace-full .tree { height: auto; }
-  .panel { border-left: 0; border-top: 1px solid var(--border); }
+  .panel { border-top: 1px solid var(--border); }
 }
 @media (max-width: 385px) {
   .step { display: grid; place-items: center; min-width: 2.2rem; }
