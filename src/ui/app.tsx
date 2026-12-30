@@ -110,9 +110,11 @@ interface ToolbarProps extends SettingsMenuProps {
   isFullTree: boolean;
   personId: string | undefined;
   branches: Branches;
+  /** Brings back the hidden branches of the full tree, when there are any. */
+  onShowEveryone: (() => void) | undefined;
 }
 
-function Toolbar({ visibleTree, isFullTree, personId, branches, ...settings }: ToolbarProps) {
+function Toolbar({ visibleTree, isFullTree, personId, branches, onShowEveryone, ...settings }: ToolbarProps) {
   const { session } = settings;
   const { unsaved, saving, canUndo, canRedo } = session.state;
   // On a phone, only the buttons that are useful at the moment are shown, so that they fit in one row.
@@ -120,6 +122,11 @@ function Toolbar({ visibleTree, isFullTree, personId, branches, ...settings }: T
   return (
     <header class={name.filter(Boolean).join(' ')}>
       <SearchBox tree={visibleTree} onPick={(person) => focusOn(person.id)} />
+      {onShowEveryone && (
+        <button type="button" class="show-everyone" title="Show the hidden branches again" onClick={onShowEveryone}>
+          Show <span class="wide">everyone</span><span class="narrow">all</span>
+        </button>
+      )}
       <div class="row edits">
         <button type="button" class="step" aria-label="Undo" disabled={!canUndo} onClick={() => session.undo()}><Icon name="undo" /><span>Undo</span></button>
         <button type="button" class="step" aria-label="Redo" disabled={!canRedo} onClick={() => session.redo()}><Icon name="redo" /><span>Redo</span></button>
@@ -233,6 +240,7 @@ export function App({ session }: { session: Session }) {
         isFullTree={isFullTree}
         personId={person?.id}
         branches={branches}
+        onShowEveryone={person && isFullTree && collapsed.size > 0 ? () => setCollapsed(new Set()) : undefined}
         generations={person && !isFullTree ? generations : undefined}
         onGenerations={setGenerations}
         theme={theme}

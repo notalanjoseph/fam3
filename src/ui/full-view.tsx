@@ -263,11 +263,6 @@ export function FullView({ tree, focusId, collapsed, onCollapse, onOpen, loadPho
           </div>
         </div>
       </div>
-      {collapsed.size > 0 && (
-        <div class="tree-tools">
-          <button type="button" onClick={() => onCollapse(new Set())}>Show everyone</button>
-        </div>
-      )}
     </section>
   );
 }

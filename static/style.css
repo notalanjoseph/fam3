@@ -80,6 +80,8 @@ details[open] > :not(summary) { margin-top: 0.6rem; }
 .search .picker > svg { position: absolute; left: 0.75rem; top: 50%; translate: 0 -50%; color: var(--muted); pointer-events: none; }
 .search > .icon { display: none; }
 .toolbar > .edits { margin-left: auto; }
+.show-everyone { margin-right: auto; }
+.show-everyone .narrow { display: none; }
 /* Undo and Redo are words, or arrows on a phone that is too narrow for the words. */
 .step svg { display: none; }
 .dropdown { position: relative; }
@@ -136,7 +138,6 @@ label.setting { min-height: 2.5rem; cursor: pointer; }
 .tree-scroll { height: 100%; overflow: auto; display: grid; }
 .canvas { position: relative; margin: auto; }
 .canvas svg { position: absolute; inset: 0; }
-.tree-tools { position: absolute; left: 0.8rem; bottom: 0.8rem; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: end; font-size: 0.9rem; }
 .stepper { display: flex; gap: 0.5rem; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 0.25rem 0.4rem; }
 .stepper button { padding: 0 0.6rem; }
 .legend ul { display: grid; gap: 0.3rem; }
@@ -216,7 +217,7 @@ details[open] > .guarded { margin-top: 0.6rem; }
   .search:not(.search-open) > .picker { display: none; }
   .toolbar:has(.search-open) > :not(.search, .visually-hidden) { display: none; }
   .edits { flex-wrap: nowrap; gap: 0.4rem; }
-  .edits button { min-height: 2.5rem; padding: 0.3rem 0.45rem; font-size: 0.84rem; white-space: nowrap; }
+  .edits button, .show-everyone { min-height: 2.5rem; padding: 0.3rem 0.45rem; font-size: 0.84rem; white-space: nowrap; }
   .toolbar-full .step, .toolbar-saved .edits .primary { display: none; }
   .workspace { display: block; }
   .tree { height: 58dvh; }
@@ -225,6 +226,10 @@ details[open] > .guarded { margin-top: 0.6rem; }
   .workspace-full { display: grid; min-height: 14rem; }
   .workspace-full .tree { height: auto; }
   .panel { border-top: 1px solid var(--border); }
+}
+@media (max-width: 420px) {
+  .show-everyone .wide { display: none; }
+  .show-everyone .narrow { display: inline; }
 }
 @media (max-width: 385px) {
   .step { display: grid; place-items: center; min-width: 2.2rem; }

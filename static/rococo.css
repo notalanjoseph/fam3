@@ -47,8 +47,6 @@
   .tree { background: radial-gradient(ellipse at 50% 45%, #fbf6e9 0, var(--bg) 70%); overflow: hidden; }
   .tree { --band: 20px; }
   .tree-scroll { position: absolute; inset: var(--band); height: auto; scrollbar-width: thin; }
-  .tree-tools { left: 68px; bottom: 28px; right: 68px; pointer-events: none; }
-  .tree-tools > * { pointer-events: auto; }
   .stepper { border-color: var(--gold); }
   .surroundings { position: absolute; inset: 0; pointer-events: none; }
   .surroundings::before, .surroundings::after { content: ''; position: absolute; width: min(42%, 400px); aspect-ratio: 1; background: center / contain no-repeat; opacity: 0.36; }
@@ -113,6 +111,5 @@
     .workspace-full .tree { --band: 0px; }
     .workspace-full :is(.band, .corner) { display: none; }
     .surroundings::before, .surroundings::after { width: 180px; opacity: 0.45; }
-    .tree-tools { left: 34px; right: 34px; bottom: 18px; }
   }
 }
