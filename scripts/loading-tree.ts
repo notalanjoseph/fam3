@@ -1,5 +1,6 @@
 import { leafPath, linePath, taper } from '../src/ui/rococo/curves.ts';
 import type { Point } from '../src/ui/rococo/curves.ts';
+import { chance } from './chance.ts';
 
 /** Draws the tree on the loading screen. Branches and roots grow towards scattered points, as real ones seek light and water. */
 const GROUND = 520;
@@ -12,17 +13,6 @@ interface Shoot {
   parent?: Shoot;
   children: Shoot[];
   radius: number;
-}
-
-/** Repeatable chance, so that every build draws the same tree. */
-function chance(seed: number): () => number {
-  let state = seed;
-  return () => {
-    state = (state + 0x6d2b79f5) | 0;
-    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
-    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
-    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
-  };
 }
 
 const distance = ([ax, ay]: Point, [bx, by]: Point) => Math.hypot(ax - bx, ay - by);

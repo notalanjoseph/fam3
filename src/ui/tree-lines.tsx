@@ -49,7 +49,7 @@ export function TreeLines({ lines, width, height, theme, detailed = true }: Tree
   );
 }
 
-/** The painted border and ceiling ornaments, which stay still while the tree moves. */
+/** The painted border and sprays of flowers, which stay still while the tree moves. */
 export function Surroundings({ theme }: { theme: Theme }) {
   if (theme !== 'rococo') return null;
   return (

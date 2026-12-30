@@ -50,9 +50,9 @@
   .stepper, .legend { border-color: var(--gold); }
   .legend { max-height: 55dvh; overflow-y: auto; }
   .surroundings { position: absolute; inset: 0; pointer-events: none; }
-  .surroundings::before, .surroundings::after { content: ''; position: absolute; width: min(34%, 340px); aspect-ratio: 1; background: url(rococo/ceiling.webp) center / contain no-repeat; opacity: 0.62; }
-  .surroundings::before { top: 19px; right: 19px; }
-  .surroundings::after { bottom: 19px; left: 19px; rotate: 180deg; }
+  .surroundings::before, .surroundings::after { content: ''; position: absolute; width: min(42%, 400px); aspect-ratio: 1; background: center / contain no-repeat; opacity: 0.5; }
+  .surroundings::before { top: 19px; right: 19px; background-image: url(rococo/spray-trailing.svg); }
+  .surroundings::after { bottom: 19px; left: 19px; background-image: url(rococo/spray-rising.svg); }
   .band { position: absolute; inset: 0; border: 20px solid transparent; border-image: url(rococo/band.svg) 20 / 20px / 0 round; }
   .corner { position: absolute; width: 62px; height: 62px; background: url(rococo/corner.svg) 0 0 / contain no-repeat; }
   .corner.top { top: 0; }

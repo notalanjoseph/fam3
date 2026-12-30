@@ -1,4 +1,5 @@
 import { mkdir, writeFile } from 'node:fs/promises';
+import { drawRisingSpray, drawTrailingSpray } from './flowers.ts';
 import { flow, taper } from '../src/ui/rococo/curves.ts';
 import type { Point } from '../src/ui/rococo/curves.ts';
 
@@ -115,6 +116,8 @@ export async function drawOrnaments(folder: string): Promise<void> {
     band: picture(`0 0 ${SIDE} ${SIDE}`, band()),
     corner: picture('0 0 104 104', corner()),
     flower: picture('-20 -14 40 28', join + use('rose', 0, 0, 1.02)),
+    'spray-rising': drawRisingSpray(),
+    'spray-trailing': drawTrailingSpray(),
   };
   await mkdir(folder, { recursive: true });
   await Promise.all(Object.entries(files).map(([name, content]) => writeFile(`${folder}/${name}.svg`, content)));

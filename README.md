@@ -34,9 +34,8 @@ pnpm start   # build, then open http://localhost:4173
 
 ### Artwork
 
-The Rococo ornaments are drawn by `scripts/ornaments.ts` during the build. Everything is served from this site.
+The Rococo ornaments, the flowers and the loading tree are original drawings, made by the scripts in `scripts/` during the build. Everything is served from this site.
 
-- `static/rococo/ceiling.webp` is cut from Robert Adam's 1772 design for the saloon ceiling at Headfort House, Yale Center for British Art, B1975.2.797. It is CC0, from [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Robert_Adam_-_Headfort_House,_Ireland,_Saloon_Ceiling_-_B1975.2.797_-_Yale_Center_for_British_Art.jpg).
 - The Cormorant Garamond font is under the SIL Open Font License, included beside the font files.
 
 ### Data model
