@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self' '__IMPORT_MAP_HASH__'; style-src 'self'; img-src 'self' blob:; connect-src https://api.github.com; worker-src 'self'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; script-src 'self' '__IMPORT_MAP_HASH__'; style-src 'self'; img-src 'self' blob:; font-src 'self'; connect-src https://api.github.com; worker-src 'self'; base-uri 'none'; form-action 'none'"
     />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
@@ -12,7 +12,9 @@
     <meta name="color-scheme" content="light dark" />
     <title>Family tree</title>
     <link rel="icon" href="icon.svg" />
+    <script src="theme.js"></script>
     <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="rococo.css" />
     <script type="importmap">__IMPORT_MAP__</script>
     <script type="module" src="app/ui/main.js"></script>
   </head>

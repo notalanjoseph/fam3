@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { CARD_HEIGHT, CARD_WIDTH } from '../src/layout/family-lines.ts';
+import { PORTRAIT_CARDS, WIDE_CARDS } from '../src/layout/family-lines.ts';
 import { layoutFocus } from '../src/layout/focus-layout.ts';
 import { formatDate, formatLifespan, searchPeople } from '../src/model/display.ts';
 import { addPerson, addRelative, childrenWithOneParent, createPerson, removePerson, tidyEvent, updateParentLink, updatePerson } from '../src/model/edits.ts';
@@ -209,15 +209,17 @@ describe('focused view layout', () => {
   });
 
   it('never overlaps cards or leaves the canvas', () => {
-    const { cards, width, height } = layoutFocus(index, 'Me', 3, 3);
-    for (const a of cards) {
-      assert.ok(a.x >= 0 && a.y >= 0 && a.x + CARD_WIDTH <= width && a.y + CARD_HEIGHT <= height);
-      for (const b of cards) {
-        const apart = Math.abs(a.x - b.x) >= CARD_WIDTH || Math.abs(a.y - b.y) >= CARD_HEIGHT;
-        assert.ok(a === b || apart, `${a.personId} overlaps ${b.personId}`);
+    for (const size of [WIDE_CARDS, PORTRAIT_CARDS]) {
+      const { cards, width, height } = layoutFocus(index, 'Me', 3, 3, size);
+      for (const a of cards) {
+        assert.ok(a.x >= 0 && a.y >= 0 && a.x + size.width <= width && a.y + size.height <= height);
+        for (const b of cards) {
+          const apart = Math.abs(a.x - b.x) >= size.width || Math.abs(a.y - b.y) >= size.height;
+          assert.ok(a === b || apart, `${a.personId} overlaps ${b.personId}`);
+        }
       }
+      assert.equal(new Set(cards.map((card) => card.key)).size, cards.length);
     }
-    assert.equal(new Set(cards.map((card) => card.key)).size, cards.length);
   });
 
   it('styles lines by relationship', () => {
@@ -230,14 +232,15 @@ describe('focused view layout', () => {
   it('hangs shared children from the line between their parents', () => {
     const { tree } = new TreeBuilder()
       .people('Dad Mum Me Sis').parents('Me', 'Dad Mum').parents('Sis', 'Dad Mum').couple('Dad', 'Mum');
-    for (const focus of ['Me', 'Dad']) {
-      const { cards, lines } = layoutFocus(indexTree(tree), focus, 1, 1);
+    for (const [focus, size] of [['Me', WIDE_CARDS], ['Dad', WIDE_CARDS], ['Me', PORTRAIT_CARDS]] as const) {
+      const { cards, lines } = layoutFocus(indexTree(tree), focus, 1, 1, size);
       const cardOf = (id: string) => cards.find((card) => card.personId === id)!;
       const [dad, mum] = [cardOf('Dad'), cardOf('Mum')];
       const toChildren = lines.filter((line) => line.style === 'biological');
       assert.equal(toChildren.length, 2, 'one line for each child');
       for (const { points } of toChildren) {
-        assert.deepEqual(points[0], [(dad.x + mum.x + CARD_WIDTH) / 2, dad.y + CARD_HEIGHT / 2]);
+        assert.deepEqual(points[0], [(dad.x + mum.x + size.width) / 2, dad.y + size.joinY]);
+        assert.equal(lines.find((line) => line.style === 'partner')!.joinX, points[0]![0]);
       }
       assert.equal(new Set(toChildren.map(({ points }) => points[1]![1])).size, 1, 'one shared height');
     }

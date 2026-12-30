@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
+import { findBranches } from '../model/branches.ts';
 import { addPerson, createPerson } from '../model/edits.ts';
 import { redactTree } from '../model/privacy.ts';
+import { indexTree } from '../model/tree-index.ts';
 import { serialiseTree } from '../model/serialise.ts';
 import type { FamilyTree, Gender } from '../model/types.ts';
 import { draftKey } from '../storage/session.ts';
@@ -14,6 +16,8 @@ import { GENDER_OPTIONS } from './options.ts';
 import { PersonPanel } from './person-panel.tsx';
 import { PersonPicker } from './person-picker.tsx';
 import { Setup } from './setup.tsx';
+import { applyTheme, currentTheme, THEMES } from './theme.ts';
+import type { Theme } from './theme.ts';
 import { TreeMenu } from './tree-menu.tsx';
 
 const HASH_PREFIX = '#person=';
@@ -93,9 +97,11 @@ interface ToolbarProps {
   personId: string | undefined;
   showPrivate: boolean;
   onShowPrivate: (show: boolean) => void;
+  theme: Theme;
+  onTheme: (theme: Theme) => void;
 }
 
-function Toolbar({ session, visibleTree, isFullTree, personId, showPrivate, onShowPrivate }: ToolbarProps) {
+function Toolbar({ session, visibleTree, isFullTree, personId, showPrivate, onShowPrivate, theme, onTheme }: ToolbarProps) {
   const { unsaved, saving, canUndo, canRedo, trees } = session.state;
   const disconnect = () => {
     const warning = unsaved || trees.some((path) => session.hasDraft(path)) ? 'Unsaved changes in every tree will be lost. ' : '';
@@ -116,6 +122,9 @@ function Toolbar({ session, visibleTree, isFullTree, personId, showPrivate, onSh
           <input type="checkbox" checked={showPrivate} onChange={(event) => onShowPrivate(event.currentTarget.checked)} />
           Show private
         </label>
+        <select aria-label="Theme" title="Theme" value={theme} onChange={(event) => onTheme(event.currentTarget.value as Theme)}>
+          {THEMES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+        </select>
         <button type="button" disabled={!canUndo} onClick={() => session.undo()}>Undo</button>
         <button type="button" disabled={!canRedo} onClick={() => session.redo()}>Redo</button>
         <button type="button" class="primary" disabled={!unsaved || saving} onClick={() => void session.save()}>
@@ -136,6 +145,7 @@ export function App({ session }: { session: Session }) {
   const [isFullTree, setIsFullTree] = useState(location.hash === FULL_TREE_HASH);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const [hasUpdate, setHasUpdate] = useState(false);
+  const [theme, setTheme] = useState(currentTheme);
 
   useEffect(() => {
     const update = () => refresh((count) => count + 1);
@@ -167,6 +177,11 @@ export function App({ session }: { session: Session }) {
 
   const { phase, tree, problem, conflict } = session.state;
   const visibleTree = useMemo(() => (showPrivate ? tree : redactTree(tree)), [tree, showPrivate]);
+  // The first person stands in when nobody is marked as the starting person.
+  const branches = useMemo(
+    () => findBranches(indexTree(visibleTree), visibleTree.startPersonId ?? visibleTree.people[0]?.id),
+    [visibleTree],
+  );
   const loadPhoto = (path: string) => session.photoUrl(path);
   if (phase === 'setup') return <Setup session={session} />;
   if (phase === 'loading') return <main class="centred"><p role="status">Loading…</p></main>;
@@ -198,7 +213,7 @@ export function App({ session }: { session: Session }) {
     tree.people[0];
   return (
     <div class="app">
-      <Toolbar session={session} visibleTree={visibleTree} isFullTree={isFullTree} personId={person?.id} showPrivate={showPrivate} onShowPrivate={setShowPrivate} />
+      <Toolbar session={session} visibleTree={visibleTree} isFullTree={isFullTree} personId={person?.id} showPrivate={showPrivate} onShowPrivate={setShowPrivate} theme={theme} onTheme={(next) => (applyTheme(next), setTheme(next))} />
       {conflict && <Conflict session={session} />}
       {problem && <p class="banner" role="alert">{problem}</p>}
       {hasUpdate && (
@@ -222,12 +237,14 @@ export function App({ session }: { session: Session }) {
             onCollapse={setCollapsed}
             onOpen={focusOn}
             loadPhoto={loadPhoto}
+            theme={theme}
+            branches={branches}
           />
         </main>
       )}
       {person && !isFullTree && (
-        <main class="workspace">
-          <FocusView tree={visibleTree} focusId={person.id} onFocus={focusOn} loadPhoto={loadPhoto} />
+        <main class={`workspace branch-${branches.of(person.id)}`}>
+          <FocusView tree={visibleTree} focusId={person.id} onFocus={focusOn} loadPhoto={loadPhoto} theme={theme} branches={branches} />
           <PersonPanel
             key={person.id}
             tree={tree}

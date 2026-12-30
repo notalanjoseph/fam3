@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { drawOrnaments } from './ornaments.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const dist = `${root}dist`;
@@ -19,6 +20,7 @@ execFileSync(process.execPath, [`${root}node_modules/typescript/bin/tsc`, '-p', 
   stdio: 'inherit',
 });
 await cp(`${root}static`, dist, { recursive: true });
+await drawOrnaments(`${dist}/rococo`);
 await mkdir(`${dist}/vendor`);
 
 const imports: Record<string, string> = {};

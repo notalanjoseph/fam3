@@ -2,13 +2,11 @@ import { compareByBirth } from '../model/display.ts';
 import { isFormer, isLineage, otherPartner } from '../model/tree-index.ts';
 import type { TreeIndex } from '../model/tree-index.ts';
 import type { ParentLink } from '../model/types.ts';
-import { CARD_HEIGHT, CARD_WIDTH, drawFamilies, gapBelow, groupFamilies } from './family-lines.ts';
-import type { Line, Spot } from './family-lines.ts';
+import { drawCouples, drawFamilies, gapBelow, groupFamilies, WIDE_CARDS } from './family-lines.ts';
+import type { CardSize, Line, Spot } from './family-lines.ts';
 
 const GAP = 24;
-const SLOT = CARD_WIDTH + GAP;
 const PADDING = 32;
-const FAMILY_GAP = SLOT;
 const ORDER_SWEEPS = 16;
 const SETTLE_SWEEPS = 12;
 const ALIGN_PASSES = 50;
@@ -197,7 +195,7 @@ function arrangeMates(ids: string[], kin: Kin): string[] {
 }
 
 /** Puts blocks as close as possible to where they want to be, in order and without overlaps. */
-function spread(row: Block[], wanted: (number | undefined)[]): void {
+function spread(row: Block[], wanted: (number | undefined)[], slot: number): void {
   const groups: { total: number; weight: number; blocks: Block[]; offsets: number[] }[] = [];
   let offset = 0;
   row.forEach((block, position) => {
@@ -218,7 +216,7 @@ function spread(row: Block[], wanted: (number | undefined)[]): void {
       };
     }
     groups.push(group);
-    offset += block.members.length * SLOT;
+    offset += block.members.length * slot;
   });
   for (const { total, weight, blocks, offsets } of groups) {
     blocks.forEach((block, position) => {
@@ -228,7 +226,7 @@ function spread(row: Block[], wanted: (number | undefined)[]): void {
 }
 
 /** Finds a horizontal centre for everyone in one family. */
-function placeFamily(index: TreeIndex, kin: Kin, generations: Map<string, number>) {
+function placeFamily(index: TreeIndex, kin: Kin, generations: Map<string, number>, slot: number) {
   const rows: Block[][] = [];
   const blockOf = new Map<string, Block>();
   const sortByBirth = (ids: string[]) =>
@@ -248,20 +246,20 @@ function placeFamily(index: TreeIndex, kin: Kin, generations: Map<string, number
 
   const centre = (id: string) => {
     const block = blockOf.get(id)!;
-    return block.left + (block.members.indexOf(id) + 0.5) * SLOT;
+    return block.left + (block.members.indexOf(id) + 0.5) * slot;
   };
   const underParents = (block: Block) =>
     average(
       block.members.flatMap((member, position) => {
         const middle = average(kin.parents(member).map(centre));
-        return middle === undefined ? [] : [middle - (position + 0.5) * SLOT];
+        return middle === undefined ? [] : [middle - (position + 0.5) * slot];
       }),
     );
   const overChildren = (block: Block) =>
     average(
       [...new Set(block.members.flatMap((member) => kin.children(member)))].map((child) => {
         const parents = kin.parents(child).filter((parent) => blockOf.get(parent) === block);
-        return centre(child) - average(parents.map((parent) => (block.members.indexOf(parent) + 0.5) * SLOT))!;
+        return centre(child) - average(parents.map((parent) => (block.members.indexOf(parent) + 0.5) * slot))!;
       }),
     );
 
@@ -273,10 +271,10 @@ function placeFamily(index: TreeIndex, kin: Kin, generations: Map<string, number
       }
     }
     const middles = new Map(
-      row.map((block) => [block, (want(block) ?? block.left) + (block.members.length * SLOT) / 2]),
+      row.map((block) => [block, (want(block) ?? block.left) + (block.members.length * slot) / 2]),
     );
     row.sort((a, b) => middles.get(a)! - middles.get(b)!);
-    spread(row, row.map(want));
+    spread(row, row.map(want), slot);
   };
   const lineLength = () => {
     let total = 0;
@@ -286,7 +284,7 @@ function placeFamily(index: TreeIndex, kin: Kin, generations: Map<string, number
     return total;
   };
 
-  for (const row of rows) spread(row, row.map(() => 0));
+  for (const row of rows) spread(row, row.map(() => 0), slot);
   let best = { length: Infinity, rows: rows.map((row) => row.map((block) => ({ block, ...block }))) };
   for (let sweep = 0; sweep < ORDER_SWEEPS; sweep += 1) {
     if (sweep % 2 === 0) for (const row of rows) reorder(row, underParents);
@@ -305,7 +303,7 @@ function placeFamily(index: TreeIndex, kin: Kin, generations: Map<string, number
   });
   for (let sweep = 0; sweep < SETTLE_SWEEPS; sweep += 1) {
     for (const row of sweep % 2 === 0 ? rows : rows.toReversed()) {
-      spread(row, row.map((block) => average([underParents(block), overChildren(block)].filter((x) => x !== undefined))));
+      spread(row, row.map((block) => average([underParents(block), overChildren(block)].filter((x) => x !== undefined))), slot);
     }
   }
   return new Map([...generations.keys()].map((id) => [id, centre(id)]));
@@ -316,7 +314,9 @@ export function layoutFull(
   index: TreeIndex,
   startId: string | undefined,
   collapsed: ReadonlySet<string> = new Set(),
+  size: CardSize = WIDE_CARDS,
 ): FullLayout {
+  const slot = size.width + GAP;
   const { shown, hiddenCounts } = choosePeople(index, collapsed);
   if (shown.size === 0) return { cards: [], lines: [], width: 0, height: 0 };
   const kin = new Kin(index, shown);
@@ -325,12 +325,12 @@ export function layoutFull(
   const spots = new Map<string, Spot>();
   let right = PADDING;
   for (const generations of assignGenerations(kin, order)) {
-    const family = placeFamily(index, kin, generations);
-    const shift = right + CARD_WIDTH / 2 - Math.min(...family.values());
+    const family = placeFamily(index, kin, generations, slot);
+    const shift = right + size.width / 2 - Math.min(...family.values());
     for (const [id, x] of family) {
       spots.set(id, { key: id, x: x + shift, row: generations.get(id)! });
     }
-    right = Math.max(...family.values()) + shift + CARD_WIDTH / 2 + FAMILY_GAP;
+    right = Math.max(...family.values()) + shift + size.width / 2 + slot;
   }
 
   const couples = new Map<string, [Spot, Spot]>();
@@ -350,38 +350,42 @@ export function layoutFull(
     links,
     [...spots.values()],
     [...couples.values()].map(([first, second]) => [first.key, second.key]),
+    size,
   );
 
   const tops = [PADDING];
   const lastRow = Math.max(...[...spots.values()].map((spot) => spot.row));
-  for (let row = 0; row < lastRow; row += 1) tops.push(tops[row]! + CARD_HEIGHT + gapBelow(row, groups));
+  for (let row = 0; row < lastRow; row += 1) tops.push(tops[row]! + size.height + gapBelow(row, groups, size));
   const topOf = (row: number) => tops[row]!;
   const lines = [
-    ...[...couples].map(([key, [first, second]]): Line => ({
-      key,
-      style: index
-        .partnershipsOf(first.key)
-        .filter((partnership) => otherPartner(partnership, first.key) === second.key)
-        .every(isFormer)
-        ? 'former'
-        : 'partner',
-      points: [first, second].map((spot) => [spot.x, topOf(spot.row) + CARD_HEIGHT / 2]),
-    })),
-    ...drawFamilies(groups, topOf),
+    ...drawCouples(
+      [...couples].map(([key, pair]) => ({
+        key,
+        pair,
+        isFormer: index
+          .partnershipsOf(pair[0].key)
+          .filter((partnership) => otherPartner(partnership, pair[0].key) === pair[1].key)
+          .every(isFormer),
+      })),
+      [...spots.values()],
+      topOf,
+      size,
+    ),
+    ...drawFamilies(groups, topOf, size),
   ];
 
   const all = new Kin(index, new Set(index.people.keys()));
   return {
     cards: [...shown].map((personId) => ({
       personId,
-      x: spots.get(personId)!.x - CARD_WIDTH / 2,
+      x: spots.get(personId)!.x - size.width / 2,
       y: topOf(spots.get(personId)!.row),
       hasChildren: all.children(personId).length > 0,
       isCollapsed: collapsed.has(personId),
       hiddenCount: hiddenCounts.get(personId) ?? 0,
     })),
     lines,
-    width: right - FAMILY_GAP + PADDING,
-    height: tops[lastRow]! + CARD_HEIGHT + PADDING,
+    width: right - slot + PADDING,
+    height: tops[lastRow]! + size.height + PADDING,
   };
 }

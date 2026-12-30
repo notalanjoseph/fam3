@@ -1,0 +1,114 @@
+@font-face { font-family: 'Cormorant Garamond'; font-weight: 600; font-display: swap; src: url(rococo/cormorant.woff2) format('woff2'); }
+@font-face { font-family: 'Cormorant Garamond'; font-weight: 600; font-style: italic; font-display: swap; src: url(rococo/cormorant-italic.woff2) format('woff2'); }
+
+/* The pastels and gold are too pale on ivory for text or lines, so those use the plum and vine colours. */
+[data-theme='rococo'] {
+  color-scheme: light;
+  --bg: #f5eedc;
+  --surface: #fcf8ee;
+  --text: #3b2a35;
+  --muted: #6b5a62;
+  --border: #a99583;
+  --accent: #5f3b54;
+  --on-accent: #ffffff;
+  --danger: #9c2f2a;
+  --notice: #f7e8c6;
+  --adoptive: #3f6485;
+  --step: #7d5585;
+  --guardian: #94532f;
+  --vine: #8a6a2f;
+  --gold: #c6a66b;
+  --branch-own: #d9a6a6;
+  --branch-first-parent: #b7c5a5;
+  --branch-second-parent: #c7b9d5;
+  --branch-partner: #b8cedb;
+  --branch-other: #e6d6ae;
+  --deceased: #d8ccbe;
+  --serif: 'Cormorant Garamond', 'Palatino Linotype', Palatino, Georgia, serif;
+
+  .branch-own { --branch: var(--branch-own); }
+  .branch-first-parent { --branch: var(--branch-first-parent); }
+  .branch-second-parent { --branch: var(--branch-second-parent); }
+  .branch-partner { --branch: var(--branch-partner); }
+  .branch-other { --branch: var(--branch-other); }
+
+  h1, h2, h3, .tree-menu > summary { font-family: var(--serif); font-weight: 600; font-variant-numeric: lining-nums; }
+  h1 { font-size: 1.8rem; line-height: 1.15; }
+  h2 { font-size: 1.7rem; line-height: 1.1; }
+  h3 { font-size: 1.25rem; line-height: 1.2; }
+  .tree-menu > summary { font-size: 1.2rem; line-height: 1.25; }
+  .panel h3 { display: flex; align-items: center; gap: 0.6rem; }
+  .panel h3::after { content: ''; flex: 1; min-width: 1rem; height: 1px; background: linear-gradient(90deg, var(--gold), transparent); }
+  .toolbar, .panel, .panel footer { border-color: var(--gold); }
+  .panel, .tree-scroll { scrollbar-color: var(--border) transparent; }
+
+  .tree { background: radial-gradient(ellipse at 50% 45%, #fbf6e9 0, var(--bg) 70%); overflow: hidden; }
+  .tree-scroll { position: absolute; inset: 20px; height: auto; scrollbar-width: thin; }
+  .tree-tools { left: 68px; bottom: 28px; right: 68px; pointer-events: none; }
+  .tree-tools > * { pointer-events: auto; }
+  .stepper, .legend { border-color: var(--gold); }
+  .legend { max-height: 55dvh; overflow-y: auto; }
+  .surroundings { position: absolute; inset: 0; pointer-events: none; }
+  .surroundings::before, .surroundings::after { content: ''; position: absolute; width: min(34%, 340px); aspect-ratio: 1; background: url(rococo/ceiling.webp) center / contain no-repeat; opacity: 0.62; }
+  .surroundings::before { top: 19px; right: 19px; }
+  .surroundings::after { bottom: 19px; left: 19px; rotate: 180deg; }
+  .band { position: absolute; inset: 0; border: 20px solid transparent; border-image: url(rococo/band.svg) 20 / 20px / 0 round; }
+  .corner { position: absolute; width: 62px; height: 62px; background: url(rococo/corner.svg) 0 0 / contain no-repeat; }
+  .corner.top { top: 0; }
+  .corner.left { left: 0; }
+  .corner.right { right: 0; scale: -1 1; }
+  .corner.bottom { bottom: 0; scale: 1 -1; }
+  .corner.bottom.right { scale: -1 -1; }
+
+  .line { stroke: var(--vine); stroke-width: 2.6; stroke-linecap: round; }
+  .line-adoptive { stroke: var(--adoptive); stroke-linecap: butt; }
+  .line-step { stroke: var(--step); }
+  .line-guardian { stroke: var(--guardian); stroke-linecap: butt; }
+  .line-unknown { stroke-width: 1.3; }
+  .line-partner, .line-former { stroke-width: 2; stroke-dasharray: none; }
+  .leaves { fill: #a9ba94; stroke: #5f7048; stroke-width: 0.6; }
+  .knot { fill: var(--vine); }
+  .swatch { flex: none; width: 36px; height: 14px; border: 1px solid var(--vine); border-radius: 7px; background: var(--branch); }
+  .swatch-deceased { background: var(--deceased); }
+
+  .tree-scroll { isolation: isolate; }
+  .tree-scroll:not(.tree-full) { padding-bottom: 3.2rem; }
+  .card { display: block; padding: 0; border: 0; border-radius: 14px; background: none; }
+  .card-place .card { position: relative; }
+  .card::before { content: ''; position: absolute; z-index: 1; left: 4px; top: -6px; width: 140px; height: 120px; background: url(rococo/frame.svg); pointer-events: none; }
+  .card-deceased::before { background-image: url(rococo/frame-laurel.svg); }
+  .card-focus::before { left: -2px; top: -18px; width: 152px; height: 140px; background-image: url(rococo/frame-crest.svg); }
+  .card::after { content: ''; position: absolute; left: 0; bottom: 0; width: 148px; height: 66px; background: url(rococo/plaque-line.svg); pointer-events: none; }
+  .card-focus::after { background-image: url(rococo/plaque-line-focus.svg); }
+  .card:hover .card-text { filter: brightness(1.05) saturate(1.15); }
+  .card .avatar { position: absolute; left: 37px; top: 12px; width: 74px; height: 92px; }
+  .avatar, .card-deceased .avatar { background: radial-gradient(ellipse at 50% 42%, #fffaf0, var(--branch) 105%); color: var(--text); font: 600 1.65rem/1 var(--serif); }
+  .card-text { position: absolute; inset: auto 0 0; height: 66px; padding: 2px 9px; align-content: center; text-align: center; background: var(--branch); mask: url(rococo/plaque.svg); font-family: var(--serif); font-variant-numeric: lining-nums; line-height: 1.1; }
+  .card-deceased .card-text { background: var(--deceased); }
+  .card-text strong { font-size: 1.06rem; font-weight: 600; }
+  /* Long names take two smaller lines instead of being cut short. */
+  .name-long { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; padding-bottom: 2px; line-height: 1; white-space: normal; text-wrap: balance; overflow-wrap: anywhere; }
+  .card-text .name-long { font-size: 0.9rem; }
+  .card-text small, .card-text em { font-size: 0.91rem; font-weight: 600; color: var(--text); }
+  .card-text .name-long ~ * { font-size: 0.86rem; line-height: 1; }
+  .card-text em { font-style: italic; order: 1; }
+  .card-text small { order: 2; }
+  .card-text small:empty, .card-text em:empty { display: none; }
+  .collapse { z-index: 2; bottom: -1.1rem; border-color: var(--vine); }
+
+  .avatar-large { width: 72px; height: 90px; margin: 6px; overflow: visible; }
+  .avatar-large img { border-radius: 50%; }
+  .avatar-large::after { content: ''; position: absolute; inset: -6px; background: url(rococo/oval.svg) center / 100% 100%; }
+
+  /* Zoomed far out, plain shapes stand in for the pictures so that large trees stay quick. */
+  .canvas-distant .card::before, .canvas-distant .card::after { display: none; }
+  .canvas-distant .avatar { border: 4px solid var(--gold); }
+  .canvas-distant .card-text { mask: none; border: 1px solid var(--vine); }
+  .canvas-distant .line { stroke-width: 4; }
+
+  @media (max-width: 800px) {
+    .corner { width: 46px; height: 46px; }
+    .surroundings::before, .surroundings::after { width: 180px; opacity: 0.45; }
+    .tree-tools { left: 50px; right: 50px; }
+  }
+}

@@ -27,8 +27,17 @@ pnpm start   # build, then open http://localhost:4173
 - **Photos:** shrunk to 640 pixels, stripped of hidden details such as location, and saved in the same commit as the tree. Replaced photos stay in the data repo.
 - **Private fields:** hidden behind a "show private" switch. This is visual only, since the values are readable in the data repo.
 - **Offline:** the published app and the last loaded tree open without a connection. Photos seen before are kept too. Saving needs a connection.
+- **Themes:** Rococo (the default, light only) and Classic (light or dark). The choice is kept on the device. A theme has its own colours, card size and line drawing, listed in `src/ui/theme.ts`.
+- **Branch colours:** in Rococo, colours show the starting person's own family, each parent's side and the partner's family. The Key names them.
 - **Dependencies:** Preact is the only planned runtime package. TypeScript and the Node types are used for development only.
 - **Sample data:** always fictional.
+
+### Artwork
+
+The Rococo ornaments are drawn by `scripts/ornaments.ts` during the build. Everything is served from this site.
+
+- `static/rococo/ceiling.webp` is cut from Robert Adam's 1772 design for the saloon ceiling at Headfort House, Yale Center for British Art, B1975.2.797. It is CC0, from [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Robert_Adam_-_Headfort_House,_Ireland,_Saloon_Ceiling_-_B1975.2.797_-_Yale_Center_for_British_Art.jpg).
+- The Cormorant Garamond font is under the SIL Open Font License, included beside the font files.
 
 ### Data model
 

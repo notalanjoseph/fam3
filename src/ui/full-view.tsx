@@ -1,17 +1,22 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { CARD_HEIGHT, CARD_WIDTH } from '../layout/family-lines.ts';
 import { layoutFull } from '../layout/full-layout.ts';
 import { formatLifespan } from '../model/display.ts';
+import type { Branches } from '../model/branches.ts';
 import { indexTree } from '../model/tree-index.ts';
 import type { FamilyTree } from '../model/types.ts';
 import { Avatar } from './avatar.tsx';
 import type { LoadPhoto } from './avatar.tsx';
 import { Legend } from './legend.tsx';
+import { CARD_SIZES, LONG_NAME } from './theme.ts';
+import type { Theme } from './theme.ts';
+import { Surroundings, TreeLines } from './tree-lines.tsx';
 
 const MIN_SCALE = 0.1;
 const MAX_SCALE = 2;
 const SMALLEST_READABLE_SCALE = 0.5;
 const STEP = 1.25;
+/** Below this scale, fine ornament is too small to see and only slows the drawing. */
+const DETAIL_SCALE = 0.45;
 /** Moving the mouse further than this while pressed is a drag, not a click. */
 const DRAG_THRESHOLD = 5;
 
@@ -22,6 +27,8 @@ interface FullViewProps {
   onCollapse: (collapsed: ReadonlySet<string>) => void;
   onOpen: (personId: string) => void;
   loadPhoto: LoadPhoto;
+  theme: Theme;
+  branches: Branches;
 }
 
 /** A point of the drawing to hold still on screen while the scale changes. */
@@ -32,24 +39,27 @@ interface Anchor {
   screenY: number;
 }
 
-export function FullView({ tree, focusId, collapsed, onCollapse, onOpen, loadPhoto }: FullViewProps) {
+export function FullView({ tree, focusId, collapsed, onCollapse, onOpen, loadPhoto, theme, branches }: FullViewProps) {
+  const size = CARD_SIZES[theme];
   const scroller = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
   const scaleNow = useRef(1);
   const anchor = useRef<Anchor | undefined>(undefined);
   const people = useMemo(() => new Map(tree.people.map((person) => [person.id, person])), [tree]);
   const layout = useMemo(
-    () => layoutFull(indexTree(tree), tree.startPersonId, collapsed),
-    [tree, collapsed],
+    () => layoutFull(indexTree(tree), tree.startPersonId, collapsed, size),
+    [tree, collapsed, size],
   );
+
+  const isDetailed = scale >= DETAIL_SCALE;
 
   const heldPerson = useRef<{ personId: string; screenX: number; screenY: number } | undefined>(undefined);
   const holdPerson = (personId: string) => {
     const card = layout.cards.find((candidate) => candidate.personId === personId);
     const view = scroller.current;
     if (!card || !view) return;
-    const x = card.x + CARD_WIDTH / 2;
-    const y = card.y + CARD_HEIGHT / 2;
+    const x = card.x + size.width / 2;
+    const y = card.y + size.height / 2;
     heldPerson.current = {
       personId,
       screenX: x * scale - view.scrollLeft,
@@ -96,8 +106,8 @@ export function FullView({ tree, focusId, collapsed, onCollapse, onOpen, loadPho
     heldPerson.current = undefined;
     const card = held && layout.cards.find((candidate) => candidate.personId === held.personId);
     if (!view || !held || !card) return;
-    view.scrollLeft = (card.x + CARD_WIDTH / 2) * scale - held.screenX;
-    view.scrollTop = (card.y + CARD_HEIGHT / 2) * scale - held.screenY;
+    view.scrollLeft = (card.x + size.width / 2) * scale - held.screenX;
+    view.scrollTop = (card.y + size.height / 2) * scale - held.screenY;
   }, [layout]);
 
   // Open at a readable size, centred on the person last looked at.
@@ -107,8 +117,8 @@ export function FullView({ tree, focusId, collapsed, onCollapse, onOpen, loadPho
     const card = layout.cards.find(({ personId }) => personId === focusId);
     const next = Math.max(SMALLEST_READABLE_SCALE, fitScale());
     anchor.current = {
-      x: card ? card.x + CARD_WIDTH / 2 : layout.width / 2,
-      y: card ? card.y + CARD_HEIGHT / 2 : layout.height / 2,
+      x: card ? card.x + size.width / 2 : layout.width / 2,
+      y: card ? card.y + size.height / 2 : layout.height / 2,
       screenX: view.clientWidth / 2,
       screenY: view.clientHeight / 2,
     };
@@ -203,14 +213,11 @@ export function FullView({ tree, focusId, collapsed, onCollapse, onOpen, loadPho
 
   return (
     <section class="tree" aria-label="Full family tree">
+      <Surroundings theme={theme} />
       <div class="tree-scroll tree-full" ref={scroller}>
-        <div class="canvas" style={{ width: `${layout.width * scale}px`, height: `${layout.height * scale}px` }}>
+        <div class={isDetailed ? 'canvas' : 'canvas canvas-distant'} style={{ width: `${layout.width * scale}px`, height: `${layout.height * scale}px` }}>
           <div class="scaled" style={{ width: `${layout.width}px`, height: `${layout.height}px`, transform: `scale(${scale})` }}>
-            <svg width={layout.width} height={layout.height} aria-hidden="true">
-              {layout.lines.map((line) => (
-                <polyline key={line.key} class={`line line-${line.style}`} points={line.points.map((point) => point.join(',')).join(' ')} />
-              ))}
-            </svg>
+            <TreeLines lines={layout.lines} width={layout.width} height={layout.height} theme={theme} detailed={isDetailed} />
             {layout.cards.map((card) => {
               const person = people.get(card.personId)!;
               const { displayName } = person;
@@ -218,14 +225,14 @@ export function FullView({ tree, focusId, collapsed, onCollapse, onOpen, loadPho
                 <div key={card.personId} class="card-place" style={{ left: `${card.x}px`, top: `${card.y}px` }}>
                   <button
                     type="button"
-                    class={`card ${card.personId === focusId ? 'card-focus' : ''} ${person.lifeStatus === 'deceased' ? 'card-deceased' : ''}`}
-                    style={{ width: `${CARD_WIDTH}px`, height: `${CARD_HEIGHT}px` }}
+                    class={`card ${card.personId === focusId ? 'card-focus' : ''} ${person.lifeStatus === 'deceased' ? 'card-deceased' : ''} branch-${branches.of(card.personId)}`}
+                    style={{ width: `${size.width}px`, height: `${size.height}px` }}
                     title={displayName}
                     onClick={() => onOpen(card.personId)}
                   >
                     <Avatar person={person} loadPhoto={loadPhoto} />
                     <span class="card-text">
-                      <strong>{displayName}</strong>
+                      <strong class={displayName.length > LONG_NAME ? 'name-long' : undefined}>{displayName}</strong>
                       <small>{formatLifespan(person)}</small>
                     </span>
                   </button>
@@ -255,7 +262,7 @@ export function FullView({ tree, focusId, collapsed, onCollapse, onOpen, loadPho
           <button type="button" onClick={() => zoomTo(fitScale())}>Fit</button>
         </div>
         {collapsed.size > 0 && <button type="button" onClick={() => onCollapse(new Set())}>Show everyone</button>}
-        <Legend />
+        <Legend theme={theme} branches={branches} />
       </div>
     </section>
   );
