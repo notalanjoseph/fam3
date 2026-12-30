@@ -116,14 +116,14 @@ interface ToolbarProps extends SettingsMenuProps {
 function Toolbar({ visibleTree, isFullTree, personId, branches, ...settings }: ToolbarProps) {
   const { session } = settings;
   const { unsaved, saving, canUndo, canRedo } = session.state;
-  // On a phone, the full tree only shows the buttons that are useful there, so that they fit in one row.
+  // On a phone, only the buttons that are useful at the moment are shown, so that they fit in one row.
   const name = ['toolbar', isFullTree && personId !== undefined && 'toolbar-full', !unsaved && !saving && 'toolbar-saved'];
   return (
     <header class={name.filter(Boolean).join(' ')}>
       <SearchBox tree={visibleTree} onPick={(person) => focusOn(person.id)} />
       <div class="row edits">
-        <button type="button" disabled={!canUndo} onClick={() => session.undo()}>Undo</button>
-        <button type="button" disabled={!canRedo} onClick={() => session.redo()}>Redo</button>
+        <button type="button" class="step" aria-label="Undo" disabled={!canUndo} onClick={() => session.undo()}><Icon name="undo" /><span>Undo</span></button>
+        <button type="button" class="step" aria-label="Redo" disabled={!canRedo} onClick={() => session.redo()}><Icon name="redo" /><span>Redo</span></button>
         <button type="button" class="primary" disabled={!unsaved || saving} onClick={() => void session.save()}>
           {saving ? 'Saving…' : unsaved ? 'Save' : 'Saved'}
         </button>

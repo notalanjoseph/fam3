@@ -79,6 +79,8 @@ details[open] > :not(summary) { margin-top: 0.6rem; }
 .search .picker > svg { position: absolute; left: 0.75rem; top: 50%; translate: 0 -50%; color: var(--muted); pointer-events: none; }
 .search > .icon { display: none; }
 .toolbar > .edits { margin-left: auto; }
+/* Undo and Redo are words, or arrows on a phone that is too narrow for the words. */
+.step svg { display: none; }
 .dropdown { position: relative; }
 .dropdown > summary { padding: 0.45rem 0.7rem; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
 .dropdown > summary:hover { border-color: var(--accent); }
@@ -199,21 +201,16 @@ details[open] > .guarded { margin-top: 0.6rem; }
 
 @media (max-width: 800px) {
   .app { height: auto; min-height: 100dvh; }
-  /* Search and settings share the first row, with everything else below. */
-  .toolbar { gap: 0.5rem 0.4rem; padding: 0.6rem 0.75rem; }
-  .search { flex: 1 1 calc(100% - 11rem); max-width: none; }
-  .toolbar > .row { order: 1; gap: 0.25rem; flex-wrap: nowrap; }
-  .toolbar > .row button { padding: 0.45rem 0.42rem; font-size: 0.84rem; white-space: nowrap; }
-  /* The full tree has one row. An open search box takes all of it. */
-  .toolbar-full { flex-wrap: nowrap; }
-  .toolbar-full .search { flex: none; }
-  .toolbar-full .search-open { flex: 1; }
-  .toolbar-full .search:not(.search-open) > .icon:first-child, .toolbar-full .search-open > .icon:last-child { display: grid; }
-  .toolbar-full .search:not(.search-open) > .picker { display: none; }
-  .toolbar-full > .device { order: 2; }
-  .toolbar-full .edits > :not(.primary) { display: none; }
-  .toolbar-full.toolbar-saved > .edits { display: none; }
-  .toolbar-full:has(.search-open) > :not(.search, .visually-hidden) { display: none; }
+  /* Everything fits in one row. An open search box takes all of it. */
+  .toolbar { flex-wrap: nowrap; gap: 0.4rem; padding: 0.6rem 0.75rem; }
+  .search { flex: none; max-width: none; }
+  .search-open { flex: 1; }
+  .search:not(.search-open) > .icon:first-child, .search-open > .icon:last-child { display: grid; }
+  .search:not(.search-open) > .picker { display: none; }
+  .toolbar:has(.search-open) > :not(.search, .visually-hidden) { display: none; }
+  .edits { flex-wrap: nowrap; gap: 0.4rem; }
+  .edits button { min-height: 2.5rem; padding: 0.3rem 0.45rem; font-size: 0.84rem; white-space: nowrap; }
+  .toolbar-full .step, .toolbar-saved .edits .primary { display: none; }
   .workspace { display: block; }
   .tree { height: 58dvh; }
   /* The full tree has nothing below it, so it fills the rest of the screen. */
@@ -221,6 +218,15 @@ details[open] > .guarded { margin-top: 0.6rem; }
   .workspace-full { display: grid; min-height: 14rem; }
   .workspace-full .tree { height: auto; }
   .panel { border-left: 0; border-top: 1px solid var(--border); }
+}
+@media (max-width: 385px) {
+  .step { display: grid; place-items: center; min-width: 2.2rem; }
+  .step svg { display: block; }
+  .step span { display: none; }
+}
+@media (max-width: 350px) {
+  .toolbar, .edits, .device { gap: 0.25rem; }
+  .toolbar .icon, .device summary, .step { min-width: 2.1rem; padding-inline: 0.2rem; }
 }
 
 .loading { min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 1rem; padding: 1rem; color: var(--muted); }

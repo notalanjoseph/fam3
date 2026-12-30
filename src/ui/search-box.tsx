@@ -5,7 +5,7 @@ import { PersonPicker } from './person-picker.tsx';
 
 /**
  * A box for finding a person.
- * In the full tree on a phone, the styles shrink it to a magnifier button that opens it.
+ * On a phone, the styles shrink it to a magnifier button that opens it.
  */
 export function SearchBox({ tree, onPick }: { tree: FamilyTree; onPick: (person: Person) => void }) {
   const box = useRef<HTMLDivElement>(null);
@@ -21,7 +21,7 @@ export function SearchBox({ tree, onPick }: { tree: FamilyTree; onPick: (person:
   const close = () => {
     box.current?.classList.remove('search-open');
     setIsOpen(false);
-    // Where the box is always open, the button is hidden and the cursor stays in the box.
+    // On a computer the box is always open, so the button is hidden and the cursor stays in the box.
     box.current?.querySelector('button')?.focus();
   };
 
